@@ -1,0 +1,1598 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#03040b">
+<meta name="description" content="SHADOW NEXUS ULTRA official WhatsApp pairing portal.">
+<title>SHADOW NEXUS ULTRA | Pairing Portal</title>
+<link rel="icon" href="/assets/menu.jpg">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+:root {
+  --bg:#03040b;
+  --blue:#075bff;
+  --cyan:#00d9ff;
+  --white:#eaf7ff;
+  --muted:#8296ad;
+  --border:rgba(0,190,255,.18);
+  --surface:rgba(8,18,38,.75);
+  --text:#eaf7ff;
+  --secondary:#8296ad;
+  --heading:#f0f8ff;
+  --cardText:#eaf7ff;
+}
+
+body.light-mode {
+  --bg:#e9eef7;
+  --white:#172334;
+  --muted:#64748b;
+  --border:rgba(0,70,150,.15);
+  --surface:rgba(255,255,255,.75);
+  --text:#172334;
+  --secondary:#64748b;
+  --heading:#14243a;
+}
+
+* {
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+html {
+  min-height:100%;
+  background:var(--bg);
+  scroll-behavior:smooth;
+}
+
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .3s,color .3s;
+}
+
+body:before {
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  background:
+    radial-gradient(ellipse at 15% 15%,rgba(0,90,255,.13),transparent 45%),
+    radial-gradient(ellipse at 85% 45%,rgba(0,210,255,.09),transparent 40%),
+    linear-gradient(rgba(0,160,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,160,255,.025) 1px,transparent 1px);
+  background-size:auto,auto,45px 45px,45px 45px;
+}
+
+#themeToggle {
+  position:fixed;
+  top:15px;
+  right:15px;
+  z-index:9999;
+  width:43px;
+  height:43px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:#081326;
+  color:white;
+  font-size:19px;
+  cursor:pointer;
+  box-shadow:0 0 18px rgba(0,140,255,.12);
+  transition:.25s;
+}
+
+#themeToggle:hover {
+  transform:rotate(15deg) scale(1.08);
+}
+
+body.light-mode #themeToggle {
+  background:#fff;
+  color:#172334;
+}
+
+.page {
+  max-width:1100px;
+  width:calc(100% - 30px);
+  margin:auto;
+  position:relative;
+  z-index:2;
+}
+
+/* Background effects */
+
+.glow {
+  position:fixed;
+  width:280px;
+  height:280px;
+  border-radius:50%;
+  filter:blur(100px);
+  opacity:.12;
+  pointer-events:none;
+  z-index:0;
+}
+
+.glow.one {
+  top:10%;
+  left:-130px;
+  background:#075bff;
+}
+
+.glow.two {
+  right:-130px;
+  bottom:10%;
+  background:#00d9ff;
+}
+
+/* Header */
+
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:20px 0;
+  border-bottom:1px solid var(--border);
+  gap:12px;
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.logoWrap {
+  width:58px;
+  height:58px;
+  flex-shrink:0;
+}
+
+.logo {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:15px;
+  border:1px solid rgba(0,190,255,.35);
+  box-shadow:0 0 20px rgba(0,150,255,.15);
+  animation:float 5s ease-in-out infinite;
+}
+
+.brandName {
+  font-family:Orbitron,sans-serif;
+  font-weight:900;
+  font-size:clamp(11px,2.4vw,18px);
+  color:var(--heading);
+}
+
+.brandSub {
+  color:#00bce8;
+  font-size:8px;
+  letter-spacing:2px;
+  margin-top:6px;
+  font-weight:800;
+}
+
+.status {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 13px;
+  border:1px solid rgba(0,190,120,.25);
+  border-radius:30px;
+  background:rgba(0,130,80,.07);
+  color:#46c99a;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:1px;
+}
+
+.statusDot {
+  width:7px;
+  height:7px;
+  background:#24d69b;
+  border-radius:50%;
+  box-shadow:0 0 9px #24d69b;
+  animation:pulse 1.5s infinite;
+}
+
+/* Hero */
+
+.hero {
+  text-align:center;
+  padding:75px 10px 40px;
+  position:relative;
+}
+
+.heroTag {
+  display:inline-block;
+  border:1px solid var(--border);
+  background:var(--surface);
+  border-radius:30px;
+  padding:10px 17px;
+  font-size:9px;
+  color:var(--secondary);
+  letter-spacing:2px;
+  margin-bottom:23px;
+  font-weight:800;
+}
+
+.hero h1 {
+  font-family:Orbitron,sans-serif;
+  font-size:clamp(32px,7vw,68px);
+  line-height:1.2;
+  letter-spacing:-1px;
+  color:var(--heading);
+}
+
+.hero h1 span {
+  background:linear-gradient(90deg,#075bff,#00d9ff,#657dff);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  text-shadow:none;
+}
+
+.hero p {
+  margin:20px auto 0;
+  max-width:580px;
+  font-size:12px;
+  line-height:2;
+  color:var(--secondary);
+}
+
+.sparkles {
+  color:#00c8ff;
+  margin-top:23px;
+  letter-spacing:9px;
+  animation:twinkle 2s infinite alternate;
+}
+
+/* Decorative rings */
+
+.ring {
+  position:absolute;
+  border:1px solid rgba(0,180,255,.08);
+  border-radius:50%;
+  pointer-events:none;
+}
+
+.ring.one {
+  width:250px;
+  height:250px;
+  top:30px;
+  left:-120px;
+}
+
+.ring.two {
+  width:320px;
+  height:320px;
+  bottom:-100px;
+  right:-170px;
+}
+
+/* Pairing card */
+
+.pairCard {
+  max-width:650px;
+  margin:15px auto 0;
+  padding:27px;
+  position:relative;
+  z-index:3;
+  border:1px solid rgba(0,170,255,.25);
+  border-radius:22px;
+  background:#050b16;
+  color:#f0f7ff;
+  box-shadow:
+    0 15px 55px rgba(0,0,0,.35),
+    0 0 30px rgba(0,120,255,.06);
+  overflow:hidden;
+}
+
+.pairCard:before {
+  content:"";
+  position:absolute;
+  top:0;
+  left:10%;
+  right:10%;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#00cfff,transparent);
+}
+
+.pairHeading {
+  display:flex;
+  align-items:center;
+  gap:13px;
+  margin-bottom:25px;
+}
+
+.pairIcon {
+  width:50px;
+  height:50px;
+  border-radius:14px;
+  border:1px solid #12345a;
+  background:#07162b;
+  display:grid;
+  place-items:center;
+  font-size:25px;
+  color:#00cfff;
+  box-shadow:0 0 15px rgba(0,150,255,.1);
+}
+
+.pairHeading h2 {
+  font-family:Orbitron,sans-serif;
+  font-size:15px;
+  color:#e4f3ff;
+}
+
+.pairHeading p {
+  color:#8197b0;
+  margin-top:6px;
+  font-size:10px;
+}
+
+/* Tabs */
+
+.tabs {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-bottom:23px;
+}
+
+.tab {
+  padding:15px 8px;
+  border-radius:11px;
+  border:1px solid #172941;
+  background:#07101d;
+  color:#8296ad;
+  cursor:pointer;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.5px;
+  transition:.25s;
+}
+
+.tab:hover {
+  transform:translateY(-2px);
+  border-color:#008dcc;
+}
+
+.tab.active {
+  background:linear-gradient(100deg,#0645c9,#008fc7);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 0 20px rgba(0,130,255,.16);
+}
+
+.panel {
+  display:none;
+}
+
+.panel.active {
+  display:block;
+  animation:appear .3s;
+}
+
+.label {
+  display:block;
+  font-size:10px;
+  color:#91a8c2;
+  letter-spacing:1px;
+  font-weight:800;
+  margin-bottom:11px;
+}
+
+/* Phone input */
+
+.phoneInput {
+  display:flex;
+  border:1px solid #172941;
+  border-radius:12px;
+  overflow:hidden;
+  background:#020711;
+  transition:.25s;
+}
+
+.phoneInput:focus-within {
+  border-color:#008dcc;
+  box-shadow:0 0 15px rgba(0,150,255,.1);
+}
+
+.prefix {
+  display:grid;
+  place-items:center;
+  min-width:52px;
+  border-right:1px solid #172941;
+  color:#00cfff;
+  font-size:23px;
+}
+
+.phoneInput input {
+  width:100%;
+  padding:17px;
+  background:transparent;
+  color:#e5f2ff;
+  border:0;
+  outline:0;
+  font-family:inherit;
+  font-size:14px;
+}
+
+.phoneInput input::placeholder {
+  color:#586e89;
+}
+
+/* Buttons */
+
+.neonButton {
+  width:100%;
+  padding:16px;
+  margin-top:17px;
+  border-radius:12px;
+  border:1px solid rgba(0,190,255,.25);
+  background:linear-gradient(100deg,#0645c9,#008fc7);
+  color:#fff;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:1px;
+  cursor:pointer;
+  transition:.25s;
+  box-shadow:0 5px 20px rgba(0,0,0,.3);
+}
+
+.neonButton:hover {
+  transform:translateY(-3px);
+  box-shadow:0 0 22px rgba(0,150,255,.22);
+  filter:brightness(1.15);
+}
+
+.neonButton:disabled {
+  opacity:.55;
+  cursor:wait;
+}
+
+/* Results */
+
+.result {
+  display:none;
+  margin-top:20px;
+  padding:20px;
+  background:#020711;
+  border:1px solid #172941;
+  border-radius:14px;
+  text-align:center;
+}
+
+.result.show {
+  display:block;
+  animation:appear .35s;
+}
+
+.resultTitle {
+  font-size:9px;
+  letter-spacing:2px;
+  color:#00cfff;
+  font-weight:900;
+}
+
+.code {
+  font-family:Orbitron,sans-serif;
+  font-size:clamp(25px,6vw,36px);
+  letter-spacing:5px;
+  font-weight:900;
+  color:#00d9ff;
+  text-shadow:0 0 15px rgba(0,180,255,.2);
+  margin:18px 0;
+  overflow-wrap:anywhere;
+}
+
+.copyButton {
+  width:100%;
+  padding:14px;
+  border:1px solid #1a3554;
+  border-radius:10px;
+  background:#08182a;
+  color:#a8dfff;
+  font-size:10px;
+  font-weight:900;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.copyButton:hover {
+  transform:translateY(-2px);
+  box-shadow:0 0 15px rgba(0,150,255,.12);
+}
+
+.message {
+  font-size:11px;
+  line-height:1.8;
+  color:#849ab3;
+  margin-top:14px;
+}
+
+.message.error {
+  color:#ff718b;
+}
+
+.message.success {
+  color:#54d5a4;
+}
+
+.qrBox {
+  display:none;
+  width:fit-content;
+  max-width:100%;
+  margin:18px auto;
+  padding:13px;
+  background:#fff;
+  border-radius:12px;
+  box-shadow:0 0 22px rgba(0,150,255,.15);
+}
+
+/* Steps */
+
+.section {
+  padding:65px 0 35px;
+  position:relative;
+  z-index:2;
+}
+
+.sectionTitle {
+  text-align:center;
+  margin-bottom:27px;
+}
+
+.sectionTitle small {
+  color:#00bce8;
+  font-size:9px;
+  letter-spacing:3px;
+  font-weight:900;
+}
+
+.sectionTitle h2 {
+  font-family:Orbitron,sans-serif;
+  font-size:22px;
+  margin-top:10px;
+  color:var(--heading);
+}
+
+.steps {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+}
+
+.step {
+  padding:22px;
+  border:1px solid var(--border);
+  border-radius:15px;
+  background:var(--surface);
+  transition:.3s;
+}
+
+.step:hover {
+  transform:translateY(-5px);
+  border-color:#008dcc;
+  box-shadow:0 5px 25px rgba(0,100,255,.08);
+}
+
+.stepNumber {
+  color:#00cfff;
+  font-size:11px;
+  font-weight:900;
+  margin-bottom:14px;
+}
+
+.step h3 {
+  font-size:13px;
+  margin-bottom:9px;
+  color:var(--heading);
+}
+
+.step p {
+  color:var(--secondary);
+  font-size:11px;
+  line-height:1.8;
+}
+
+/* Brand message */
+
+.greeting {
+  margin:25px 0 48px;
+  padding:26px;
+  text-align:center;
+  border:1px solid var(--border);
+  border-radius:17px;
+  background:var(--surface);
+  position:relative;
+  z-index:2;
+}
+
+.greeting h2 {
+  font-family:Orbitron,sans-serif;
+  font-size:16px;
+  color:var(--heading);
+}
+
+.greeting p {
+  margin-top:12px;
+  color:var(--secondary);
+  font-size:11px;
+  line-height:1.9;
+}
+
+/* Platforms */
+
+.apps {
+  padding-bottom:48px;
+  position:relative;
+  z-index:2;
+}
+
+.appsGrid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:15px;
+}
+
+.app {
+  display:block;
+  padding:23px;
+  text-decoration:none;
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:17px;
+  background:var(--surface);
+  transition:.3s;
+}
+
+.app:hover {
+  transform:translateY(-5px);
+  border-color:#008dcc;
+  box-shadow:0 5px 22px rgba(0,100,255,.08);
+}
+
+.appIcon {
+  width:47px;
+  height:47px;
+  display:grid;
+  place-items:center;
+  font-size:22px;
+  border-radius:13px;
+  background:rgba(0,120,255,.08);
+  border:1px solid var(--border);
+}
+
+.app h3 {
+  margin-top:15px;
+  font-size:14px;
+  color:var(--heading);
+}
+
+.app p {
+  margin-top:8px;
+  font-size:11px;
+  color:var(--secondary);
+  line-height:1.8;
+}
+
+.appLink {
+  display:inline-block;
+  margin-top:15px;
+  color:#00bce8;
+  font-size:10px;
+  font-weight:900;
+}
+
+/* Footer */
+
+footer {
+  padding:25px 0 32px;
+  border-top:1px solid var(--border);
+  position:relative;
+  z-index:2;
+}
+
+.footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+}
+
+.footerBrand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.footerLogo {
+  width:38px;
+  height:38px;
+  border-radius:10px;
+  object-fit:cover;
+  border:1px solid var(--border);
+}
+
+.footerName {
+  font-size:10px;
+  font-weight:900;
+  color:var(--heading);
+}
+
+.footerText {
+  color:var(--secondary);
+  font-size:10px;
+  line-height:1.8;
+}
+
+.footerCopy {
+  text-align:right;
+  color:var(--secondary);
+  font-size:10px;
+  line-height:1.8;
+}
+
+/* Light mode */
+
+body.light-mode .heroTag {
+  background:rgba(255,255,255,.7);
+}
+
+body.light-mode .step,
+body.light-mode .greeting,
+body.light-mode .app {
+  background:rgba(255,255,255,.7);
+}
+
+body.light-mode .pairCard {
+  box-shadow:0 10px 35px rgba(0,0,0,.12);
+}
+
+/* Animations */
+
+@keyframes pulse {
+  50% { opacity:.35; }
+}
+
+@keyframes float {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-5px); }
+}
+
+@keyframes twinkle {
+  from { opacity:.4; }
+  to { opacity:1; }
+}
+
+@keyframes appear {
+  from { opacity:0; transform:translateY(9px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+/* Mobile */
+
+@media(max-width:700px) {
+  .page {
+    width:calc(100% - 22px);
+  }
+
+  header {
+    padding:14px 0;
+  }
+
+  .logoWrap {
+    width:47px;
+    height:47px;
+  }
+
+  .brand {
+    gap:9px;
+  }
+
+  .brandName {
+    font-size:11px;
+  }
+
+  .brandSub {
+    font-size:7px;
+    letter-spacing:1.3px;
+  }
+
+  .status {
+    font-size:8px;
+    padding:8px 9px;
+  }
+
+  .hero {
+    padding:52px 4px 30px;
+  }
+
+  .hero h1 {
+    letter-spacing:-1px;
+  }
+
+  .hero p {
+    font-size:11px;
+  }
+
+  .pairCard {
+    padding:19px;
+  }
+
+  .steps,
+  .appsGrid {
+    grid-template-columns:1fr;
+  }
+
+  .step {
+    padding:19px;
+  }
+
+  .footer {
+    flex-wrap:wrap;
+    justify-content:center;
+    text-align:center;
+  }
+
+  .footerCopy {
+    text-align:center;
+  }
+
+  #themeToggle {
+    top:10px;
+    right:10px;
+    width:39px;
+    height:39px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<button id="themeToggle" type="button"
+  aria-label="Switch to light mode"
+  title="Switch theme">☀️</button>
+
+<div class="glow one"></div>
+<div class="glow two"></div>
+
+<div class="page">
+
+  <!-- HEADER -->
+
+  <header>
+    <div class="brand">
+      <div class="logoWrap">
+        <img src="/assets/menu.jpg" class="logo"
+          alt="SHADOW NEXUS ULTRA Logo">
+      </div>
+
+      <div>
+        <div class="brandName">SHADOW NEXUS ULTRA</div>
+        <div class="brandSub">OFFICIAL PAIRING PORTAL</div>
+      </div>
+    </div>
+
+    <div class="status">
+      <span class="statusDot"></span>
+      SYSTEM ONLINE
+    </div>
+  </header>
+
+  <!-- HERO -->
+
+  <section class="hero">
+    <div class="ring one"></div>
+    <div class="ring two"></div>
+
+    <div class="heroTag">
+      ⌬ &nbsp; WHATSAPP MULTI-DEVICE SYSTEM &nbsp; ⌬
+    </div>
+
+    <h1>
+      ENTER THE<br>
+      <span>SHADOW NETWORK</span>
+    </h1>
+
+    <p>
+      Welcome to SHADOW NEXUS ULTRA.<br>
+      Securely connect your WhatsApp device using
+      a pairing code or QR authentication.
+    </p>
+
+    <div class="sparkles">⌬ ✦ ◈ ✦ ⌬</div>
+  </section>
+
+  <!-- PAIRING CARD -->
+
+  <section class="pairCard">
+
+    <div class="pairHeading">
+      <div class="pairIcon">⌬</div>
+
+      <div>
+        <h2>SHADOW AUTHENTICATION</h2>
+        <p>Choose your preferred device connection method</p>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active"
+        data-panel="phonePanel" type="button">
+        📱 PHONE AUTH
+      </button>
+
+      <button class="tab"
+        data-panel="qrPanel" type="button">
+        ▦ QR AUTH
+      </button>
+    </div>
+
+    <!-- PHONE PAIRING -->
+
+    <div class="panel active" id="phonePanel">
+
+      <form id="pairForm">
+        <label class="label" for="phone">
+          PHONE NUMBER WITH COUNTRY CODE
+        </label>
+
+        <div class="phoneInput">
+          <div class="prefix">＋</div>
+
+          <input id="phone"
+            type="tel"
+            inputmode="numeric"
+            autocomplete="tel"
+            placeholder="254712345678"
+            required>
+        </div>
+
+        <button class="neonButton"
+          id="pairButton" type="submit">
+          ⌬ GENERATE PAIRING CODE
+        </button>
+      </form>
+
+      <div class="result" id="phoneResult">
+        <div class="resultTitle">YOUR PAIRING CODE</div>
+
+        <div class="code" id="pairCode">--------</div>
+
+        <button class="copyButton"
+          id="copyButton" type="button">
+          COPY PAIRING CODE
+        </button>
+
+        <p class="message" id="pairMessage">
+          Open WhatsApp → Linked Devices → Link a device
+          → Link with phone number.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- QR PAIRING -->
+
+    <div class="panel" id="qrPanel">
+
+      <label class="label">
+        SCAN WITH WHATSAPP LINKED DEVICES
+      </label>
+
+      <button class="neonButton"
+        id="qrButton" type="button">
+        ▦ GENERATE QR AUTHENTICATION
+      </button>
+
+      <div class="result" id="qrResult">
+        <div class="resultTitle">SCAN THIS QR CODE</div>
+
+        <div class="qrBox" id="qrBox"></div>
+
+        <p class="message" id="qrMessage">
+          Open WhatsApp → Linked Devices → Link a device,
+          then scan.
+        </p>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- GUIDE -->
+
+  <section class="section">
+
+    <div class="sectionTitle">
+      <small>⌬ &nbsp; QUICK START &nbsp; ⌬</small>
+      <h2>Connect in 3 Steps</h2>
+    </div>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="stepNumber">01 &nbsp; 📱</div>
+        <h3>Choose Your Method</h3>
+        <p>Generate a phone pairing code or QR code.</p>
+      </div>
+
+      <div class="step">
+        <div class="stepNumber">02 &nbsp; ⚙️</div>
+        <h3>Open WhatsApp</h3>
+        <p>Navigate to Linked Devices in WhatsApp settings.</p>
+      </div>
+
+      <div class="step">
+        <div class="stepNumber">03 &nbsp; ⌬</div>
+        <h3>Link Your Device</h3>
+        <p>Enter your code or scan the QR to finish linking.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- BRAND MESSAGE -->
+
+  <div class="greeting">
+    <h2>⌬ WELCOME TO SHADOW NEXUS ⌬</h2>
+
+    <p>
+      Advanced WhatsApp connectivity.
+      Secure pairing. Powerful automation.
+      One unified system.
+    </p>
+  </div>
+
+  <!-- PLATFORMS -->
+
+  <section class="apps">
+
+    <div class="sectionTitle">
+      <small>SHADOW ECOSYSTEM</small>
+      <h2>Explore Our Platforms</h2>
+    </div>
+
+    <div class="appsGrid">
+
+      <a class="app"
+        href="https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA"
+        target="_blank"
+        rel="noopener noreferrer">
+
+        <div class="appIcon">⌘</div>
+
+        <h3>SHADOW NEXUS ULTRA</h3>
+
+        <p>
+          Explore the official source code,
+          contribute and fork the project.
+        </p>
+
+        <span class="appLink">
+          VIEW GITHUB REPOSITORY ↗
+        </span>
+      </a>
+
+      <a class="app"
+        href="https://supreme-prime-proxys.vercel.app"
+        target="_blank"
+        rel="noopener noreferrer">
+
+        <div class="appIcon">🌐</div>
+
+        <h3>NETWORK SERVICES</h3>
+
+        <p>
+          Explore our network services and
+          connected platforms.
+        </p>
+
+        <span class="appLink">
+          VISIT PLATFORM ↗
+        </span>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+
+  <footer>
+    <div class="footer">
+
+      <div class="footerBrand">
+        <img src="/assets/menu.jpg"
+          class="footerLogo"
+          alt="SHADOW NEXUS ULTRA">
+
+        <span class="footerName">
+          SHADOW NEXUS ULTRA
+        </span>
+      </div>
+
+      <div class="footerText">
+        Built for performance.<br>
+        Powered by SHADOW.
+      </div>
+
+      <div class="footerCopy">
+        © <span id="year"></span><br>
+        SHADOW NEXUS ULTRA
+      </div>
+
+    </div>
+  </footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* Safely read JSON responses */
+
+async function readJson(response) {
+  const text = await response.text();
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {
+      error: response.ok
+        ? "The server sent an unreadable reply. Try again."
+        : "The bot is not ready yet (HTTP " +
+          response.status +
+          "). Wait a few seconds and try again."
+    };
+  }
+}
+
+$("year").textContent = new Date().getFullYear();
+
+/* DARK / LIGHT MODE */
+
+(() => {
+  const toggle = $("themeToggle");
+
+  let savedTheme = "dark";
+
+  try {
+    savedTheme =
+      localStorage.getItem("shadow-nexus-theme") || "dark";
+  } catch {}
+
+  function applyTheme(theme) {
+    document.body.classList.remove(
+      "dark-mode",
+      "light-mode"
+    );
+
+    if (theme === "light") {
+      document.body.classList.add("light-mode");
+
+      toggle.textContent = "🌙";
+      toggle.setAttribute(
+        "aria-label",
+        "Switch to dark mode"
+      );
+
+      toggle.title = "Switch to dark mode";
+
+      document.querySelector(
+        'meta[name="theme-color"]'
+      ).content = "#e9eef7";
+
+    } else {
+      toggle.textContent = "☀️";
+
+      toggle.setAttribute(
+        "aria-label",
+        "Switch to light mode"
+      );
+
+      toggle.title = "Switch to light mode";
+
+      document.querySelector(
+        'meta[name="theme-color"]'
+      ).content = "#03040b";
+    }
+
+    try {
+      localStorage.setItem(
+        "shadow-nexus-theme",
+        theme
+      );
+    } catch {}
+  }
+
+  applyTheme(savedTheme);
+
+  toggle.addEventListener("click", () => {
+    const isLight =
+      document.body.classList.contains("light-mode");
+
+    applyTheme(isLight ? "dark" : "light");
+  });
+})();
+
+/* TABS */
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+
+    document.querySelectorAll(".tab").forEach(t =>
+      t.classList.remove("active")
+    );
+
+    document.querySelectorAll(".panel").forEach(p =>
+      p.classList.remove("active")
+    );
+
+    tab.classList.add("active");
+
+    $(tab.dataset.panel).classList.add("active");
+  });
+});
+
+/* PHONE PAIRING */
+
+$("pairForm").addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    const number =
+      $("phone").value.replace(/\D/g, "");
+
+    const button = $("pairButton");
+    const result = $("phoneResult");
+    const code = $("pairCode");
+    const message = $("pairMessage");
+
+    if (number.length < 10 || number.length > 15) {
+      result.classList.add("show");
+
+      message.textContent =
+        "Please enter a valid phone number with country code.";
+
+      message.className = "message error";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "CONNECTING...";
+
+    result.classList.add("show");
+
+    code.textContent = "••••••••";
+
+    message.textContent =
+      "Requesting pairing code...";
+
+    message.className = "message";
+
+    try {
+      const response = await fetch("/pair", {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          phone: number
+        })
+      });
+
+      const data = await readJson(response);
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Pairing failed."
+        );
+      }
+
+      if (!data.code) {
+        throw new Error(
+          "No pairing code received."
+        );
+      }
+
+      code.textContent = data.code;
+
+      message.textContent =
+        "WhatsApp → Linked Devices → Link a device → Link with phone number, then enter your code.";
+
+      message.className = "message success";
+
+      button.textContent =
+        "GENERATE NEW CODE ↗";
+
+    } catch (err) {
+      code.textContent = "ERROR";
+
+      message.textContent =
+        err.message || "Connection failed. Try again.";
+
+      message.className = "message error";
+
+      button.textContent =
+        "RETRY PAIRING ↗";
+
+    } finally {
+      button.disabled = false;
+    }
+  }
+);
+
+/* COPY PAIRING CODE */
+
+$("copyButton").addEventListener(
+  "click",
+  async () => {
+
+    const code =
+      $("pairCode").textContent.trim();
+
+    const message = $("pairMessage");
+
+    if (
+      !code ||
+      code === "--------" ||
+      code === "ERROR" ||
+      code.includes("•")
+    ) {
+      message.textContent =
+        "Generate a pairing code first.";
+
+      message.className = "message error";
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(code);
+
+      message.textContent =
+        "Code copied successfully.";
+
+      message.className = "message success";
+
+    } catch {
+      message.textContent =
+        "Copy failed. Please copy the code manually.";
+
+      message.className = "message error";
+    }
+  }
+);
+
+/* QR PAIRING */
+
+let qrPoll = null;
+let qrSessionId = null;
+let lastQrText = "";
+
+function stopQrPolling() {
+  if (qrPoll) {
+    clearInterval(qrPoll);
+    qrPoll = null;
+  }
+}
+
+function drawQr(box, text) {
+  if (text === lastQrText) return;
+
+  lastQrText = text;
+
+  box.innerHTML = "";
+  box.style.display = "block";
+
+  new QRCode(box, {
+    text,
+    width: 230,
+    height: 230,
+    colorDark: "#071322",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+}
+
+$("qrButton").addEventListener(
+  "click",
+  async () => {
+
+    const button = $("qrButton");
+    const result = $("qrResult");
+    const box = $("qrBox");
+    const message = $("qrMessage");
+
+    stopQrPolling();
+
+    qrSessionId = null;
+    lastQrText = "";
+
+    button.disabled = true;
+    button.textContent = "GENERATING QR...";
+
+    result.classList.add("show");
+
+    box.style.display = "none";
+    box.innerHTML = "";
+
+    message.textContent =
+      "Waiting for QR session...";
+
+    message.className = "message";
+
+    try {
+      if (typeof QRCode === "undefined") {
+        throw new Error(
+          "QR library unavailable. Check your internet connection."
+        );
+      }
+
+      const response = await fetch("/pair/qr", {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({})
+      });
+
+      const data = await readJson(response);
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "QR request failed."
+        );
+      }
+
+      if (!data.qr || !data.id) {
+        throw new Error(
+          "QR data not returned."
+        );
+      }
+
+      qrSessionId = data.id;
+
+      drawQr(box, data.qr);
+
+      message.textContent =
+        "Open WhatsApp → Linked Devices → Link a device, then scan. The code refreshes automatically.";
+
+      message.className = "message success";
+
+      button.textContent =
+        "GENERATE NEW QR ↗";
+
+      // Poll the existing backend QR session.
+
+      const mySession = data.id;
+
+      qrPoll = setInterval(async () => {
+
+        if (mySession !== qrSessionId) return;
+
+        try {
+          const r = await fetch(
+            "/pair/qr/" +
+            encodeURIComponent(mySession),
+            { cache: "no-store" }
+          );
+
+          const d = await readJson(r);
+
+          if (mySession !== qrSessionId) return;
+
+          if (d.state === "waiting" && d.qr) {
+
+            drawQr(box, d.qr);
+
+          } else if (d.state === "scanned") {
+
+            box.style.display = "none";
+
+            message.textContent =
+              "Scanned! Linking your device, please wait...";
+
+            message.className = "message";
+
+          } else if (d.state === "connected") {
+
+            stopQrPolling();
+
+            box.style.display = "none";
+
+            message.textContent =
+              "Connected" +
+              (d.phone ? " (" + d.phone + ")" : "") +
+              "! Check your WhatsApp for the welcome message.";
+
+            message.className = "message success";
+
+            button.textContent =
+              "LINK ANOTHER ↗";
+
+          } else if (
+            d.state === "expired" ||
+            d.state === "failed" ||
+            r.status === 404
+          ) {
+
+            stopQrPolling();
+
+            box.style.display = "none";
+
+            message.textContent =
+              d.state === "failed"
+                ? "Linking failed. Generate a new QR code and try again."
+                : "This QR code expired. Generate a new one.";
+
+            message.className = "message error";
+
+            button.textContent =
+              "RETRY QR ↗";
+          }
+
+        } catch {
+          // Temporary network problem.
+          // Keep polling the current session.
+        }
+
+      }, 2500);
+
+    } catch (err) {
+
+      stopQrPolling();
+
+      box.style.display = "none";
+
+      message.textContent =
+        err.message || "QR pairing failed.";
+
+      message.className = "message error";
+
+      button.textContent =
+        "RETRY QR ↗";
+
+    } finally {
+      button.disabled = false;
+    }
+  }
+);
+
+/* Stop polling when the page is closed */
+
+window.addEventListener("beforeunload", () => {
+  stopQrPolling();
+});
+</script>
+
+</body>
+</html>
