@@ -1,3 +1,4 @@
+"use strict";
 /**
  * Newsletter Command - Get newsletter information from WhatsApp channel link
  */
