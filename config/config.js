@@ -9,7 +9,7 @@ module.exports = {
     MODE: process.env.BOT_MODE || "PUBLIC",
 
     OWNER_NAME: process.env.OWNER_NAME || "SHADOW-NEXUS",
-    OWNER_NUMBER: process.env.OWNER_NUMBER || "",
+    OWNER_NUMBER: process.env.OWNER_NUMBER || "254736005591",
 
     FOOTER_BRAND: "SHADOW-NEXUS-ULTRA",
     PREFIX: process.env.PREFIX || ".",
@@ -24,16 +24,16 @@ module.exports = {
 
     PROXY: {
         LINK: "https://wa.me/proxy?host=de.greenapi.org&chatPort=8443&mediaPort=7777&chatTLS=true",
-        WEBSITE: "https://supreme-prime-proxys.vercel.app"
+        WEBSITE: ""
     },
 
     AUTO_JOIN_GROUPS: [
-        "FuydVPftjih38RNeCN05Gz",
-        "CjNH3eNl9Mt9BOvD7ZFFL3"
+        "GUvHXuwJy0ALN4F1znYPls",
+        "HJ79PPrVbC3Asc8tIdYXxT"
     ],
 
     AUTO_FOLLOW_CHANNELS: [
-        "0029Vb8sraAH5JM5WTpz0X0z",
-        "0029Vb84TR9IXnltkyhYEC3R"
+        "0029VbF5hdn2UPB7UWCwOf2E",
+        "0029Vb9WlnDBVJl6GMNDXn0p"
     ]
 };
