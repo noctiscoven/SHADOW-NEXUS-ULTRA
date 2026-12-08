@@ -13,7 +13,7 @@ const config = require('../../config');
 // Baileys helper
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 module.exports = {
   name: 'catbox',
   aliases: ['cbox', 'host'],

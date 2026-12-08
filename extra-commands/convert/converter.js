@@ -3,7 +3,7 @@ const path = require('path');
 const os = require('os');
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const {
   toAudio
 } = require('../../utils/converter');

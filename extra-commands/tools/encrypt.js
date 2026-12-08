@@ -8,7 +8,7 @@ const path = require("path");
 const os = require("os");
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 // Lazy-loaded — js-confuser is ~2 MB and only needed when this command actually runs
 
 const getJsConfuser = () => JsConfuser ||= require('js-confuser');

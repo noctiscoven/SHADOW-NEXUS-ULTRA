@@ -1,6 +1,6 @@
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 
 // ─── resolve quoted message ───────────────────────────────────────────────
 function resolveQuotedMsg(msg) {

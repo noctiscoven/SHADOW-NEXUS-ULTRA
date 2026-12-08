@@ -32,8 +32,8 @@ module.exports = {
         "HJ79PPrVbC3Asc8tIdYXxT"
     ],
 
-    AUTO_FOLLOW_CHANNELS: [
-        "0029VbF5hdn2UPB7UWCwOf2E",
-        "0029Vb9WlnDBVJl6GMNDXn0p"
-    ]
+   AUTO_FOLLOW_CHANNELS: [
+    "0029VbF5hdn2UPB7UWCwOf2E@newsletter",
+    "0029Vb9WlnDBVJl6GMNDXn0p@newsletter"
+   ]
 };

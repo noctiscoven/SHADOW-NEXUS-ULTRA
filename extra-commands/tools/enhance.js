@@ -16,7 +16,7 @@ module.exports = {
       await extra.reply('🎨 Enhancing your image, please wait...');
       const {
         downloadMediaMessage
-      } = require('@whiskeysockets/baileys');
+      } = require('talkless-baileys');
       const buffer = await downloadMediaMessage({
         key: msg.message?.extendedTextMessage?.contextInfo?.stanzaId ? {
           ...msg.key,

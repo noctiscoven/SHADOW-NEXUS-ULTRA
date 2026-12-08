@@ -6,7 +6,7 @@
 
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 
 // ─── Country code table ───────────────────────────────────────────────────────
 // Format: 'countryCode': [minSubscriberDigits, maxSubscriberDigits]

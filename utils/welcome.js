@@ -1,7 +1,7 @@
 
 'use strict';
 
-const { BufferJSON } = require('@whiskeysockets/baileys');
+const { BufferJSON } = require('talkless-baileys');
 const config = require('../config/config');
 const { formatUptime, getRAMUsage, readImage, box } = require('./helpers');
 

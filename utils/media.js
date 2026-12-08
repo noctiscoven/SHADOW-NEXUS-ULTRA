@@ -1,7 +1,7 @@
 
 "use strict";
 
-const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+const { downloadMediaMessage } = require("talkless-baileys");
 
 const quietLogger = {
     level: "silent",

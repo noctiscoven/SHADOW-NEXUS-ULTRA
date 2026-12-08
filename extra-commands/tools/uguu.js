@@ -10,7 +10,7 @@ const {
 } = require('gifted-btns');
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys'); // ✅ Added import
+} = require('talkless-baileys'); // ✅ Added import
 const config = require('../../config');
 module.exports = {
   name: 'uguu',

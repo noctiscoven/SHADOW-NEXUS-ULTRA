@@ -2,7 +2,7 @@ const database = require('../../database');
 const config = require('../../config');
 const {
   jidDecode
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 function resolveToPhone(jid) {
   if (!jid) return null;
   const raw = jid.split('@')[0].split(':')[0];

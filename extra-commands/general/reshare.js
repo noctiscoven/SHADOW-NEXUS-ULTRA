@@ -1,6 +1,6 @@
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const config = require('../../config');
 const STATUS_JID = 'status@broadcast';
 

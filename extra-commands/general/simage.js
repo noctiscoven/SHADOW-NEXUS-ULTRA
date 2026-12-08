@@ -6,7 +6,7 @@
 
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const {
   webp2png,
   webp2mp4

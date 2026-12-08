@@ -2,7 +2,7 @@ const axios = require('axios');
 const FormData = require('form-data');
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const config = require('../../config');
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';

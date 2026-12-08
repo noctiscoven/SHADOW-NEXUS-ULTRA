@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const CONFIG_PATH = path.join(__dirname, '../../data/antideletestatus.json');
 
 // ── Config helpers ────────────────────────────────────────────────────────────

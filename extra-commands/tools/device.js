@@ -4,7 +4,7 @@
 
 const {
   getDevice
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const DEVICE_LABELS = {
   android: 'Android',
   ios: 'iOS (iPhone/iPad)',

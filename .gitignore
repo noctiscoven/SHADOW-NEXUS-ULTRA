@@ -40,3 +40,8 @@ database/*.bak
 
 # Local encryption utility
 encrypt.js
+
+# Local inspection and private development files
+baileys-inspect/
+decrypt-runtime.js
+*.bak

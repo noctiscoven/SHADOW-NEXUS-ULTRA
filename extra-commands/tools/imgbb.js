@@ -1,6 +1,6 @@
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const {
   sendButtons
 } = require('gifted-btns');

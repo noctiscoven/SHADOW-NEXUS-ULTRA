@@ -4,7 +4,7 @@
 
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 module.exports = {
   name: 'setgroupprofile',
   aliases: ['sgp', 'setgrouppp', 'setgrouppic'],

@@ -3,7 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { jidDecode, jidEncode } = require("@whiskeysockets/baileys");
+const { jidDecode, jidEncode } = require("talkless-baileys");
 
 const SESSION_DIR =
     process.env.SESSION_DIR ||

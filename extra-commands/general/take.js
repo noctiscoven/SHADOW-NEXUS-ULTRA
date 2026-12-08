@@ -5,7 +5,7 @@
 
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const webp = require('node-webpmux');
 const crypto = require('crypto');
 module.exports = {

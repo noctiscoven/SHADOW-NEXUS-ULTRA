@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const {
   getTempDir,
   deleteTempFile

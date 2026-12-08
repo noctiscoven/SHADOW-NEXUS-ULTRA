@@ -12,7 +12,7 @@ const path = require('path');
 const config = require(require('path').join(global.__ROOT__, 'config'));
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const CONFIG_PATH = path.join(__dirname, '../../data/antidelete.json');
 const messageStore = new Map();
 const loadConfig = () => {

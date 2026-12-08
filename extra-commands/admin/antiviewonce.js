@@ -11,7 +11,7 @@
 
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const database = require(require('path').join(global.__CORE__, 'database'));
 
 // All known viewOnce wrappers, in priority order

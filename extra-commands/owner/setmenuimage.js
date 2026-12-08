@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const https = require('https');
 const http = require('http');
 const db = require('../../database');

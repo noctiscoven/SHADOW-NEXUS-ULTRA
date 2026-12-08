@@ -6,7 +6,7 @@ const {
 } = require('jimp');
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const {
   tryFetchProfilePictureUrl,
   displayUserTag

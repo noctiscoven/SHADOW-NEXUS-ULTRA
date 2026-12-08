@@ -6,7 +6,7 @@
 const axios = require('axios');
 const {
   downloadContentFromMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 module.exports = {
   name: 'ocr',
   aliases: ['readtext'],

@@ -4,7 +4,7 @@
 const config = require("../config/config");
 const settingsStore = require("../utils/settingsStore");
 const { isOwner } = require("../utils/auth");
-const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+const { downloadMediaMessage } = require("talkless-baileys");
 const { pickMedia, findQuotedContext } = require("../utils/media");
 
 const MAX_SIZE_MB = 50;

@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 
 function getPackageInfo() {
-    let current = require.resolve("@whiskeysockets/baileys");
+    let current = require.resolve("talkless-baileys");
 
     while (current && current !== path.dirname(current)) {
         const packageFile = path.join(current, "package.json");
@@ -16,7 +16,7 @@ function getPackageInfo() {
                     fs.readFileSync(packageFile, "utf8")
                 );
 
-                if (pkg.name === "@whiskeysockets/baileys") {
+                if (pkg.name === "talkless-baileys") {
                     return pkg;
                 }
             } catch {

@@ -18,7 +18,7 @@
 const path = require('path');
 const {
   jidDecode
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const database = require(require('path').join(global.__CORE__, 'database'));
 const {
   resolvePhone,

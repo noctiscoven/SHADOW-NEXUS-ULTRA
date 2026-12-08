@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   jidDecode
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 const {
   resolvePhone,
   preloadLidResolution

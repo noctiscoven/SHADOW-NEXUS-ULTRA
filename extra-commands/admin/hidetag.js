@@ -6,7 +6,7 @@
 
 const {
   downloadMediaMessage
-} = require('@whiskeysockets/baileys');
+} = require('talkless-baileys');
 module.exports = {
   name: 'hidetag',
   aliases: ['tag'],
