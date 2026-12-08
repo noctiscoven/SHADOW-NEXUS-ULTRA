@@ -1,0 +1,13 @@
+
+{
+  "rewrites": [
+    {
+      "source": "/pair",
+      "destination": "https://shadow-nexus-ultra-production.up.railway.app/pair"
+    },
+    {
+      "source": "/pair/:path*",
+      "destination": "https://shadow-nexus-ultra-production.up.railway.app/pair/:path*"
+    }
+  ]
+}

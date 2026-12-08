@@ -1,0 +1,56 @@
+
+{
+  "name": "SHADOW-NEXUS-ULTRA",
+  "description": "SHADOW NEXUS ULTRA - Premium Multi-Session WhatsApp Bot",
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "baileys",
+    "shadow-nexus-ultra",
+    "multi-session"
+  ],
+  "repository": "https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA",
+  "logo": "assets/menu.jpg",
+  "env": {
+    "SESSION_ID": {
+      "description": "SHADOW NEXUS ULTRA session ID - get yours on the pairing page.",
+      "value": "",
+      "required": true
+    },
+    "OWNER_NUMBER": {
+      "description": "Optional extra bot owner WhatsApp number with country code, digits only.",
+      "value": "",
+      "required": false
+    },
+    "OWNER_NAME": {
+      "description": "Bot owner's display name.",
+      "value": "SHADOW",
+      "required": false
+    },
+    "BOT_MODE": {
+      "description": "Bot operating mode: PUBLIC or PRIVATE.",
+      "value": "PUBLIC",
+      "required": false
+    },
+    "PREFIX": {
+      "description": "Command prefix.",
+      "value": ".",
+      "required": false
+    },
+    "SESSION_DIR": {
+      "description": "Directory used to store WhatsApp sessions.",
+      "value": "./session",
+      "required": false
+    },
+    "PORT": {
+      "description": "Web server port. Normally supplied automatically by the host.",
+      "value": "3000",
+      "required": false
+    },
+    "WA_VERSION": {
+      "description": "Optional WhatsApp Web version.",
+      "value": "",
+      "required": false
+    }
+  }
+}
