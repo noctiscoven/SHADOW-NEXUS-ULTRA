@@ -1,85 +1,91 @@
-# ཌ⌬ད 𝚂𝙷𝙰𝙳𝙾𝚆-NEXUS-ULTRAཌ⌬ད˚𓋹
+# ཌ⌬ད SHADOW NEXUS ULTRA ཌ⌬ད
 
 <div align="center">
 
-  <h1>ཌ⌬ད 𝚂𝙷𝙰𝙳𝙾𝚆-NEXUS-ULTRAཌ⌬ད˚𓋹</h1>
+<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=900&size=32&duration=1800&pause=500&color=FF003C&center=true&vCenter=true&width=850&lines=SHADOW+NEXUS+ULTRA;WELCOME+TO+THE+DARK+SIDE;PHANTOM+RED+SYSTEM+ONLINE;NEXT+GENERATION+WHATSAPP+AUTOMATION;INNOVATION+WITHOUT+LIMITS" width="100%" alt="Animated title">
 
-  <p><strong>Multi-session WhatsApp Bot with 150+ Commands</strong></p>
+<img src="https://readme-typing-svg.demolab.com?font=Share+Tech+Mono&size=18&duration=2200&pause=600&color=FF465D&center=true&vCenter=true&width=750&lines=INITIALIZING+NEXUS+CORE...;LOADING+AUTOMATION+MODULES...;MULTI-SESSION+SYSTEM+READY;ALL+SYSTEMS+OPERATIONAL" alt="System status">
 
-  <p>⚡ Powerful · Intelligent · Multi-Session · Feature-Rich ⚡</p>
+<br>
 
-  <img src="https://img.shields.io/badge/Node.js-22.x-brightgreen?style=for-the-badge&logo=node.js">
-  <img src="https://img.shields.io/badge/WhatsApp-Multi--Session-25D366?style=for-the-badge&logo=whatsapp">
-  <img src="https://img.shields.io/badge/Commands-150%2B-blueviolet?style=for-the-badge">
+<img src="https://img.shields.io/badge/PROJECT-SHADOW_NEXUS_ULTRA-090909?style=for-the-badge&logo=github&logoColor=FF003C">
+<img src="https://img.shields.io/badge/NODE.JS-22.x-090909?style=for-the-badge&logo=nodedotjs&logoColor=FF003C">
+<img src="https://img.shields.io/badge/ENGINE-BAILEYS-090909?style=for-the-badge&logo=whatsapp&logoColor=FF003C">
+<img src="https://img.shields.io/badge/COMMANDS-150%2B-090909?style=for-the-badge&logo=lightning&logoColor=FF003C">
+
+<br><br>
+
+### POWERED BY SHADOW NEXUS
+
+**DARK TECHNOLOGY • INTELLIGENT AUTOMATION • ABSOLUTE CONTROL**
 
 </div>
 
 ---
 
-## 🤖 ABOUT SHADOW NEXUS ULTRA
+## 🔴 01 — SYSTEM OVERVIEW
 
-**SHADOW NEXUS ULTRA** is a multi-session WhatsApp bot built with Node.js and Baileys.
+**SHADOW NEXUS ULTRA** is a multi-session WhatsApp automation project built with Node.js and Baileys.
 
-### 💎 FEATURES
+A command-driven system designed for intelligent conversations, media utilities, session management and group administration.
 
-- 🌐 Multi-session WhatsApp pairing.
-- 🔥 150+ commands across multiple categories.
-- 🧠 AI-powered conversations.
-- 🎙️ Text-to-speech.
-- 🛡️ Group management and protection tools.
-- ⚙️ Public and private operating modes.
-- 🔐 Session restoration support.
-- 🎨 Sticker creation and conversion.
-- 📥 Media downloaders and utilities.
+> ONE SYSTEM. MULTIPLE POSSIBILITIES. INNOVATION WITHOUT LIMITS.
 
-## 📦 COMMAND SECTIONS
+## 🔴 02 — CORE FEATURES
 
-| Section | Examples |
-|---|---|
+| MODULE | CAPABILITIES |
+|:---|:---|
+| 🌐 MULTI-SESSION | Multiple WhatsApp sessions and pairing |
+| 🧠 AI ENGINE | AI-powered conversations |
+| 🛡️ SECURITY | Group administration and protection |
+| 🎨 MEDIA ENGINE | Sticker creation and conversion |
+| 🎙️ VOICE SYSTEM | Text-to-speech functionality |
+| ⚙️ CONTROL CENTER | Public and private operating modes |
+| 🔐 SESSION MANAGER | Session restoration support |
+| 📥 DOWNLOAD ENGINE | Supported media utilities |
+
+<div align="center">
+
+<img src="https://readme-typing-svg.demolab.com?font=Share+Tech+Mono&size=18&duration=2000&pause=500&color=FF003C&center=true&vCenter=true&width=650&lines=SYSTEM+MODULES+LOADED;AUTOMATION+ENGINE+ACTIVE;WELCOME+TO+THE+NEXUS" alt="Feature status">
+
+</div>
+
+## 🔴 03 — COMMAND DATABASE
+
+| CATEGORY | COMMANDS |
+|:---|:---|
 | BASIC | `.ping` `.alive` `.botinfo` `.uptime` |
 | GENERAL | `.owner` `.say` `.calc` `.id` |
-| AI | `.ai` `.prime` `.imagine` `.summarize` |
-| FUN | `.joke` `.fact` `.quote` `.meme` |
+| AI ENGINE | `.ai` `.prime` `.imagine` `.summarize` |
+| FUN ZONE | `.joke` `.fact` `.quote` `.meme` |
 | ANIME | `.waifu` `.neko` `.hug` `.slap` |
-| TOOLS | `.weather` `.wiki` `.translate` `.qr` |
-| DOWNLOADER | `.play` `.ytvideo` `.tiktok` `.instagram` |
-| CONVERTER | `.sticker` `.toimg` `.blur` `.tourl` |
-| GROUP | `.tagall` `.link` `.mute` `.poll` `.welcome` |
+| UTILITIES | `.weather` `.wiki` `.translate` `.qr` |
+| DOWNLOADERS | `.play` `.ytvideo` `.tiktok` `.instagram` |
+| CONVERTERS | `.sticker` `.toimg` `.blur` `.tourl` |
+| GROUP CONTROL | `.tagall` `.link` `.mute` `.poll` `.welcome` |
 | ADMIN | `.mode` `.settings` `.antilink` `.promote` `.kick` |
-
-Type `.menu` to view the available commands.
-
-## ⚙️ INSTALLATION
-
-```bash
-npm install
-npm start
-```
-
-## 🔐 ENVIRONMENT VARIABLES
-
-| Variable | Description |
-|---|---|
-| `OWNER_NUMBER` | Owner WhatsApp number with country code |
-| `OWNER_NAME` | Owner display name |
-| `PREFIX` | Command prefix |
-| `GEMINI_API_KEY` | Google Gemini API key |
-| `GEMINI_MODEL` | Preferred Gemini model |
-| `TIMEZONE` | Timezone, e.g. Africa/Nairobi |
-| `SESSION_ID` | Restore a WhatsApp session |
-
-## ⚠️ SECURITY
-
-- Never share your session ID.
-- Keep your API keys private.
-- Only grant trusted people access to your bot.
-
----
 
 <div align="center">
 
-  **ཌ⌬ད 𝚂𝙷𝙰𝙳𝙾𝚆-NEXUS-ULTRAཌ⌬ད˚𓋹**
+<img src="https://img.shields.io/badge/150%2B-COMMANDS-FF003C?style=for-the-badge">
+<img src="https://img.shields.io/badge/MULTIPLE-MODULES-990020?style=for-the-badge">
+<img src="https://img.shields.io/badge/ONE-ENGINE-090909?style=for-the-badge">
 
-  *POWERED BY SHADOW NEXUS*
+**TYPE `.menu` TO EXPLORE AVAILABLE COMMANDS**
 
 </div>
+
+## 🔴 04 — INSTALLATION
+
+### SYSTEM REQUIREMENTS
+
+- Node.js 22.x
+- npm
+- Git
+- WhatsApp account for pairing
+
+### CLONE REPOSITORY
+
+```bash
+git clone https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA.git
+cd SHADOW-NEXUS-ULTRA
