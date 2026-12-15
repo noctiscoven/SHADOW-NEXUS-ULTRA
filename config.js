@@ -10,6 +10,7 @@ global.location = process.env.LOCATION || "Nigeria, Port Harcourt";
 global.prefix = process.env.PREFIX || '.';
 global.ownername = process.env.OWNER_NAME || 'SHADOW NEXUS ULTRA';
 global.botname = process.env.BOT_NAME || 'SHADOW NEXUS ULTRA';
+try { global.botversion = JSON.parse((await import('fs')).readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version || '1.1.1'; } catch { global.botversion = process.env.BOT_VERSION || '1.1.1'; }
 
 // Settings: true=enable false=disable
 global.autoRecording = process.env.AUTO_RECORDING === 'true';
