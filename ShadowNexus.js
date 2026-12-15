@@ -253,7 +253,7 @@ if (!ShadowNexus.public) {
 
 if (autobio) {
     ShadowNexus.updateProfileStatus(
-        `ᴇʟɪᴛᴇᴘʀᴏ ɪꜱ ɴᴏᴡ ᴀᴄᴛɪᴠᴇ ❯ ϙᴜᴏᴛᴇꜱ: ʏᴏᴜ ᴅᴏɴ'ᴛ ʜᴀᴠᴇ ᴛᴏ ʙᴇ ɢʀᴇᴀᴛ ᴛᴏ ꜱᴛᴀʀᴛ, ʙᴜᴛ ʏᴏᴜ ʜᴀᴠᴇ ᴛᴏ ꜱᴛᴀʀᴛ ᴛᴏ ʙᴇ ɢʀᴇᴀᴛ. 🚀`
+        `ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ɪꜱ ɴᴏᴡ ᴀᴄᴛɪᴠᴇ ❯ ϙᴜᴏᴛᴇꜱ: ʏᴏᴜ ᴅᴏɴ'ᴛ ʜᴀᴠᴇ ᴛᴏ ʙᴇ ɢʀᴇᴀᴛ ᴛᴏ ꜱᴛᴀʀᴛ, ʙᴜᴛ ʏᴏᴜ ʜᴀᴠᴇ ᴛᴏ ꜱᴛᴀʀᴛ ᴛᴏ ʙᴇ ɢʀᴇᴀᴛ. 🚀`
     ).catch(() => {})
 }
 	
@@ -917,7 +917,7 @@ case 'ytmp4': {
                 `> *ᴜʀʟ:* ${video.url}\n\n` +
                 `┃ *Enjoy your video®*\n` +
                 `╰━━━━━━━━━━━━━━━━━━┈⊷\n` +
-                `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇᴘʀᴏ-ᴛᴇᴄʜ©*`;
+                `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`;
 
             await ShadowNexus.sendMessage(m.chat, {
                 image: { url: video.thumbnail },
@@ -9975,299 +9975,68 @@ case 'pairing': case 'pairsite': {
     } catch { await ShadowNexus.sendMessage(m.chat, { text: pairText }, { quoted: m }) }
 }
 break
-case 'menu':
-let timestampe = speed()
-let latensie = speed() - timestampe
-let shadowmenuoh = `┏━━━━━━━━━━━━━━━━❍
-┃ *ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴠɪ ʙᴏᴛ ᴍᴇɴᴜ*
-┗━━━━━━━━━━━━━❍
-┏━━━━━━━━━━━━━━━❍
-┣❍ *ʙᴏᴛ ɪɴғᴏʀᴍᴀᴛɪᴏɴ:*
-┣❍ *ᴜꜱᴇʀ:* ${pushname}
-┣❍ *ᴠᴇʀꜱɪᴏɴ:* v1.1.1
-┣❍ *ᴍᴏᴅᴇ:* ${ShadowNexus.public ? 'Public' : 'Private'} 
-┣❍ *ᴘʀᴇғɪx:* [ ${prefix} ]
-┣❍ *ᴏᴡɴᴇʀ:* ${ownername}
-┣❍ *sᴘᴇᴇᴅ:* ${latensie.toFixed(4)}ms
-┣❍ *ᴘᴀɪʀɪɴɢ:* ${global.pairingSite}
-┗━━━━━━━━━━━━━❍
-${readmore}┏━━━━━━━━━━━━━━━❍
-┗┳❍ 「 *SETTINGS* 」❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Addowner
-│𖥟╾ Delowner
-│𖥟╾ Listowner
-│𖥟╾ Block 
-│𖥟╾ Unblock
-│𖥟╾ Blocklist
-│𖥟╾ Anticall
-│𖥟╾ Joingc
-│𖥟╾ Join
-│𖥟╾ Restart
-│𖥟╾ Mode
-│𖥟╾ Edit
-│𖥟╾ Clearall
-│𖥟╾ Autobio
-│𖥟╾ Setpp
-│𖥟╾ Autoread
-│𖥟╾ Autotyping 
-│𖥟╾ Autorecording
-│𖥟╾ Autorecordtype
-│𖥟╾ Autoviewstatus
-│𖥟╾ Autoreact
-│𖥟╾ Autolikestatus
-│𖥟╾ Chatbot
-│𖥟╾ Getsession
-│𖥟╾ Backup
-│𖥟╾ Update
-│𖥟╾ Setmenuimage
-│𖥟╾ Antidelete
-│𖥟╾ Setprefix
-│𖥟╾ Setfullpp
-│𖥟╾ Reveal
-│𖥟╾ Listgroup
-│𖥟╾ Listonline
-│𖥟╾ Setpaypoint 
-│𖥟╾ Reportcommand
-┗━━┳━━━━━━━━━━❍
-┏━━┻━━━━━━━━━━━━❍
-┗┳❍ 「 *GROUPS* 」❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Add
-│𖥟╾ Addall
-│𖥟╾ Promote 
-│𖥟╾ Promoteall
-│𖥟╾ Demote
-│𖥟╾ Demoteall
-│𖥟╾ Kick 
-│𖥟╾ Kickall
-│𖥟╾ Left
-│𖥟╾ Tagall
-│𖥟╾ Hidetag
-│𖥟╾ Totag
-│𖥟╾ Gc
-│𖥟╾ Warn
-│𖥟╾ Unwarn
-│𖥟╾ All
-│𖥟╾ Antistatus
-│𖥟╾ Approve
-│𖥟╾ Reject
-│𖥟╾ Group
-│𖥟╾ Gcalert
-│𖥟╾ Addmetaai
-│𖥟╾ Removemetaai
-│𖥟╾ Opentime 
-│𖥟╾ Closetime 
-│𖥟╾ Setdesc
-│𖥟╾ Setgrouppicture
-│𖥟╾ Editinfo
-│𖥟╾ Invite
-│𖥟╾ Revoke
-│𖥟╾ Savecontact
-│𖥟╾ Sendcontact
-│𖥟╾ Contacttag
-│𖥟╾ Welcome
-│𖥟╾ Antilink
-│𖥟╾ Tagadmin
-│𖥟╾ Antibot
-│𖥟╾ Antispam 
-┗━━━━━━━━━━━━━❍
-┏━━━━━━━━━━━━━━━❍
-┗┳❍「 *AI* 」❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Aivoice
-│𖥟╾ Ai
-│𖥟╾ Search
-│𖥟╾ Chatgpt
-│𖥟╾ Analyze
-┗━━┳━━━━━━━━━━❍
-┏━━┻━━━━━━━━━━━━❍
-┗┳❍「 *ANIME* 」❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Animeavatar
-│𖥟╾ Animeblush
-│𖥟╾ Animewave
-│𖥟╾ Animesmile
-│𖥟╾ Animepoke 
-│𖥟╾ Animewink
-│𖥟╾ Animebonk
-│𖥟╾ Animebully
-│𖥟╾ Neko
-│𖥟╾ Waifu
-│𖥟╾ Loli
-┗━━┳━━━━━━━━━━❍
-┏━━┻━━━━━━━━━━━━❍
-┗┳❍ 「 *IMG MAKER* 」 ❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Create
-│𖥟╾ Ephoto
-│𖥟╾ Brat
-│𖥟╾ Toanime ⓟ
-│𖥟╾ Ephotolist
-│𖥟╾ Imagine
-│𖥟╾ Deepfake
-│𖥟╾ Toanime
-│𖥟╾ Firelogo
-│𖥟╾ Fakeigstory
-│𖥟╾ Carbon
-┗━━━━━━━━━━━━━❍
-┏━━━━━━━━━━━━━━━❍
-┗┳❍ 「 *CONVERT* 」 ❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Sticker
-│𖥟╾ Take
-│𖥟╾ Toimage
-│𖥟╾ Tovideo
-│𖥟╾ Toaudio
-│𖥟╾ Tovideonote
-│𖥟╾ Tomp3
-│𖥟╾ Stickerpack
-│𖥟╾ Reanme
-│𖥟╾ Zipsearch
-│𖥟╾ Tovn
-│𖥟╾ Togif
-│𖥟╾ Toqr
-│𖥟╾ Addpdf
-│𖥟╾ Img2pdf
-│𖥟╾ Clearpdf
-│𖥟╾ Url
-│𖥟╾ Catbox
-│𖥟╾ Img2txt 
-│𖥟╾ Get
-│𖥟╾ Fliptext
-│𖥟╾ Emojimix
-│𖥟╾ Tiny
-│𖥟╾ Ssweb
-│𖥟╾ Imgbb
-│𖥟╾ Tts
-│𖥟╾ Ocr
-│𖥟╾ Qrscan
-│𖥟╾ Vocalremover
-│𖥟╾ Colorize
-│𖥟╾ Remini
-│𖥟╾ Translate
-│𖥟╾ Removebg
-│𖥟╾ Toviewonce
-┗━━━━━━━━━━━━━❍
-┏━━━━━━━━━━━━━━━❍
-┗┳❍ 「 *FUN* 」 ❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Readmore
-│𖥟╾ Define
-│𖥟╾ Flux
-│𖥟╾ Tictactoe
-│𖥟╾ Quotes
-│𖥟╾ Fact
-│𖥟╾ Truth
-│𖥟╾ Google
-│𖥟╾ Pickupline 
-│𖥟╾ Flirt
-│𖥟╾ Story
-│𖥟╾ Stickkill
-│𖥟╾ Note
-│𖥟╾ Roast
-│𖥟╾ Predict
-│𖥟╾ Listnote
-│𖥟╾ Deletenote
-│𖥟╾ Insult
-│𖥟╾ Wasted
-│𖥟╾ Fakechannel
-│𖥟╾ Fakedana
-│𖥟╾ Country
-│𖥟╾ Telegramsticker
-│𖥟╾ Rate 
-│𖥟╾ Ship
-┗━━┳━━━━━━━━━━❍
-┏━━┻━━━━━━━━━━━━❍
-┗┳❍ 「 *DOWNLOADS* 」 ❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Play
-│𖥟╾ Ytmp3
-│𖥟╾ Ytmp4
-│𖥟╾ Mediafire
-│𖥟╾ Wallpaper 
-│𖥟╾ Hdwallpaper
-│𖥟╾ Pinterest
-│𖥟╾ Tiktok 
-│𖥟╾ Instagram
-│𖥟╾ Facebook
-│𖥟╾ Img
-│𖥟╾ Aio
-│𖥟╾ Fdroid
-│𖥟╾ Imgsearch
-│𖥟╾ Song
-│𖥟╾ Twitter
-│𖥟╾ Apk
-│𖥟╾ Spotify
-│𖥟╾ Spotifysearch
-│𖥟╾ Gitclone
-│𖥟╾ Splay
-│𖥟╾ Nsfw
-│𖥟╾ Npm
-│𖥟╾ Knackvideo
-│𖥟╾ Tiktokstalk
-┗━━━━━━━━━━━━━━━❍
-┏━━━━━━━━━━━━━━━❍
-┗┳❍ 「 *GENERAL* 」❍
-┏┻━━━━━━━━━━━━━━❍
-│𖥟╾ Owner
-│𖥟╾ Menu
-│𖥟╾ Test
-│𖥟╾ Alive
-│𖥟╾ Runtime
-│𖥟╾ Script
-│𖥟╾ Donate
-│𖥟╾ Clearchat
-│𖥟╾ Delete
-│𖥟╾ Getpp
-│𖥟╾ Gemini
-│𖥟╾ Elevenlab 
-│𖥟╾ Lyrics
-│𖥟╾ Yts
-│𖥟╾ Vv
-│𖥟╾ Getgrouppp
-│𖥟╾ Panel
-│𖥟╾ Copy
-│𖥟╾ Vvdm
-│𖥟╾ 8ballpool
-│𖥟╾ Bible
-│𖥟╾ Quran
-│𖥟╾ Shazam
-│𖥟╾ Statusd
-│𖥟╾ Audiospeed
-│𖥟╾ Eval
-│𖥟╾ Jid
-│𖥟╾ Lid
-│𖥟╾ Tempmail
-│𖥟╾ Tempinbox
-│𖥟╾ Poll
-│𖥟╾ Getdevice 
-│𖥟╾ Channel-id
-│𖥟╾ Group-id
-│𖥟╾ Pair [session-id]
-│𖥟╾ Pairing
-│𖥟╾ Ping
-┗━━━━━━━━━━━━━━━❍
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`; 
-const reactions = ["✅", "🔥", "😎", "👌", "😏", "🌟", "⚡", "💥", "🎉", "🧘", "🥺", "😉", "🔔", "🤫"];
-const randomReaction = reactions[Math.floor(Math.random() * reactions.length)];
-await ShadowNexus.sendMessage(m.chat, {
-    react: { text: randomReaction, key: m.key } 
-  }); 
-await ShadowNexus.sendMessage(m.chat, {
-  image: shadowpic,
-  caption: shadowmenuoh
-}, { quoted: m });
+case 'menu': {
+const menuStart = speed()
+const menuSpeed = Math.max(0.0001, speed() - menuStart)
+const userJid = m.key?.participantPn || m.key?.senderPn || (String(m.sender || '').endsWith('@s.whatsapp.net') ? m.sender : '')
+const userNumber = String(userJid || '').split('@')[0].split(':')[0]
+const userName = (pushname && pushname !== 'user') ? pushname : (userNumber ? '+' + userNumber : 'Friend')
+const hour = new Date().getHours()
+const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+const categories = [["⚙️", "Settings", ["Addowner", "Delowner", "Listowner", "Block", "Unblock", "Blocklist", "Anticall", "Joingc", "Join", "Restart", "Mode", "Edit", "Clearall", "Autobio", "Setpp", "Autoread", "Autotyping", "Autorecording", "Autorecordtype", "Autoviewstatus", "Autoreact", "Autolikestatus", "Chatbot", "Getsession", "Backup", "Update", "Setmenuimage", "Antidelete", "Setprefix", "Setfullpp", "Reveal", "Listgroup", "Listonline", "Setpaypoint", "Reportcommand"]], ["👥", "Groups", ["Add", "Addall", "Promote", "Promoteall", "Demote", "Demoteall", "Kick", "Kickall", "Left", "Tagall", "Hidetag", "Totag", "Gc", "Warn", "Unwarn", "All", "Antistatus", "Approve", "Reject", "Group", "Gcalert", "Addmetaai", "Removemetaai", "Opentime", "Closetime", "Setdesc", "Setgrouppicture", "Editinfo", "Invite", "Revoke", "Savecontact", "Sendcontact", "Contacttag", "Welcome", "Antilink", "Tagadmin", "Antibot", "Antispam"]], ["🤖", "AI", ["Aivoice", "Ai", "Search", "Chatgpt", "Analyze"]], ["🌸", "Anime", ["Animeavatar", "Animeblush", "Animewave", "Animesmile", "Animepoke", "Animewink", "Animebonk", "Animebully", "Neko", "Waifu", "Loli"]], ["🎨", "Img Maker", ["Create", "Ephoto", "Brat", "Toanime ⓟ", "Ephotolist", "Imagine", "Deepfake", "Toanime", "Firelogo", "Fakeigstory", "Carbon"]], ["🔄", "Convert", ["Sticker", "Take", "Toimage", "Tovideo", "Toaudio", "Tovideonote", "Tomp3", "Stickerpack", "Reanme", "Zipsearch", "Tovn", "Togif", "Toqr", "Addpdf", "Img2pdf", "Clearpdf", "Url", "Catbox", "Img2txt", "Get", "Fliptext", "Emojimix", "Tiny", "Ssweb", "Imgbb", "Tts", "Ocr", "Qrscan", "Vocalremover", "Colorize", "Remini", "Translate", "Removebg", "Toviewonce"]], ["🎮", "Fun", ["Readmore", "Define", "Flux", "Tictactoe", "Quotes", "Fact", "Truth", "Google", "Pickupline", "Flirt", "Story", "Stickkill", "Note", "Roast", "Predict", "Listnote", "Deletenote", "Insult", "Wasted", "Fakechannel", "Fakedana", "Country", "Telegramsticker", "Rate", "Ship"]], ["⬇️", "Downloads", ["Play", "Ytmp3", "Ytmp4", "Mediafire", "Wallpaper", "Hdwallpaper", "Pinterest", "Tiktok", "Instagram", "Facebook", "Img", "Aio", "Fdroid", "Imgsearch", "Song", "Twitter", "Apk", "Spotify", "Spotifysearch", "Gitclone", "Splay", "Nsfw", "Npm", "Knackvideo", "Tiktokstalk"]], ["📌", "General", ["Owner", "Menu", "Test", "Alive", "Runtime", "Script", "Donate", "Clearchat", "Delete", "Getpp", "Gemini", "Elevenlab", "Lyrics", "Yts", "Vv", "Getgrouppp", "Panel", "Copy", "Vvdm", "8ballpool", "Bible", "Quran", "Shazam", "Statusd", "Audiospeed", "Eval", "Jid", "Lid", "Tempmail", "Tempinbox", "Poll", "Getdevice", "Channel-id", "Group-id", "Pair [session-id]", "Pairing", "Ping"]]]
+const totalCommands = categories.reduce((n, c) => n + c[2].length, 0)
+const wrapCommands = (cmds) => {
+    const lines = []
+    let line = ''
+    for (const cmd of cmds) {
+        const item = '`' + prefix + cmd.toLowerCase() + '`'
+        if ((line + '  ' + item).length > 42 && line) { lines.push('┃ ' + line); line = item }
+        else line = line ? line + '  ' + item : item
+    }
+    if (line) lines.push('┃ ' + line)
+    return lines.join('\n')
+}
+const categoryText = categories.map(([icon, name, cmds]) =>
+    `╭─「 ${icon} *${name.toUpperCase()}* · ${cmds.length} 」\n${wrapCommands(cmds)}\n╰─────────────────`
+).join('\n\n')
+const shadowmenuoh =
+`🌑 *SHADOW NEXUS ULTRA* 🌑
+━━━━━━━━━━━━━━━━━━
+👋 ${greeting}, *${userName}*!
+Welcome back — this bot is running for you.
+
+╭─「 👤 *YOUR INFO* 」
+┃ *User:* ${userName}${userNumber ? ' (+' + userNumber + ')' : ''}
+┃ *Owner:* ${ownername}
+┃ *Mode:* ${ShadowNexus.public ? 'Public' : 'Private'} · *Prefix:* [ ${prefix} ]
+┃ *Version:* v1.1.1 · *Speed:* ${menuSpeed.toFixed(4)}ms
+┃ *Commands:* ${totalCommands} ready
+╰─────────────────
+${readmore}
+${categoryText}
+
+━━━━━━━━━━━━━━━━━━
+🔗 *Pair / Deploy:* ${global.pairingSite}
+> *Powered by SHADOW NEXUS ULTRA*`
+try { await ShadowNexus.sendMessage(m.chat, { react: { text: '🌑', key: m.key } }) } catch {}
 try {
-  await sendInteractiveMessage(ShadowNexus, m.chat, {
-    text: `🔗 *Pair your bot here:*\n${global.pairingSite}`,
-    footer: '🌑 SHADOW NEXUS ULTRA',
-    interactiveButtons: [
-      { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 Pairing Site', url: global.pairingSite }) },
-      { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏓 Ping', id: `${prefix}ping` }) }
-    ]
-  }, { quoted: m })
-} catch {}
+    // ONE message: menu image + full menu text + buttons together
+    await sendInteractiveMessage(ShadowNexus, m.chat, {
+        text: shadowmenuoh,
+        title: '🌑 SHADOW NEXUS ULTRA',
+        footer: '🌑 SHADOW NEXUS ULTRA · tap a button below',
+        ...(shadowpic ? { image: { buffer: shadowpic } } : {}),
+        interactiveButtons: [
+            { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 Pairing Site', url: global.pairingSite }) },
+            { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏓 Ping', id: `${prefix}ping` }) },
+            { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📋 Menu', id: `${prefix}menu` }) }
+        ]
+    }, { quoted: m })
+} catch {
+    await ShadowNexus.sendMessage(m.chat, shadowpic ? { image: shadowpic, caption: shadowmenuoh } : { text: shadowmenuoh }, { quoted: m })
+}
+}
+
 break
 }
 } catch (err) {
