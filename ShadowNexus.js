@@ -9983,41 +9983,27 @@ const userNumber = String(userJid || '').split('@')[0].split(':')[0]
 const userName = (pushname && pushname !== 'user') ? pushname : (userNumber ? '+' + userNumber : 'Friend')
 const hour = new Date().getHours()
 const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-const categories = [["⚙️", "Settings", ["Addowner", "Delowner", "Listowner", "Block", "Unblock", "Blocklist", "Anticall", "Joingc", "Join", "Restart", "Mode", "Edit", "Clearall", "Autobio", "Setpp", "Autoread", "Autotyping", "Autorecording", "Autorecordtype", "Autoviewstatus", "Autoreact", "Autolikestatus", "Chatbot", "Getsession", "Backup", "Update", "Setmenuimage", "Antidelete", "Setprefix", "Setfullpp", "Reveal", "Listgroup", "Listonline", "Setpaypoint", "Reportcommand"]], ["👥", "Groups", ["Add", "Addall", "Promote", "Promoteall", "Demote", "Demoteall", "Kick", "Kickall", "Left", "Tagall", "Hidetag", "Totag", "Gc", "Warn", "Unwarn", "All", "Antistatus", "Approve", "Reject", "Group", "Gcalert", "Addmetaai", "Removemetaai", "Opentime", "Closetime", "Setdesc", "Setgrouppicture", "Editinfo", "Invite", "Revoke", "Savecontact", "Sendcontact", "Contacttag", "Welcome", "Antilink", "Tagadmin", "Antibot", "Antispam"]], ["🤖", "AI", ["Aivoice", "Ai", "Search", "Chatgpt", "Analyze"]], ["🌸", "Anime", ["Animeavatar", "Animeblush", "Animewave", "Animesmile", "Animepoke", "Animewink", "Animebonk", "Animebully", "Neko", "Waifu", "Loli"]], ["🎨", "Img Maker", ["Create", "Ephoto", "Brat", "Toanime ⓟ", "Ephotolist", "Imagine", "Deepfake", "Toanime", "Firelogo", "Fakeigstory", "Carbon"]], ["🔄", "Convert", ["Sticker", "Take", "Toimage", "Tovideo", "Toaudio", "Tovideonote", "Tomp3", "Stickerpack", "Reanme", "Zipsearch", "Tovn", "Togif", "Toqr", "Addpdf", "Img2pdf", "Clearpdf", "Url", "Catbox", "Img2txt", "Get", "Fliptext", "Emojimix", "Tiny", "Ssweb", "Imgbb", "Tts", "Ocr", "Qrscan", "Vocalremover", "Colorize", "Remini", "Translate", "Removebg", "Toviewonce"]], ["🎮", "Fun", ["Readmore", "Define", "Flux", "Tictactoe", "Quotes", "Fact", "Truth", "Google", "Pickupline", "Flirt", "Story", "Stickkill", "Note", "Roast", "Predict", "Listnote", "Deletenote", "Insult", "Wasted", "Fakechannel", "Fakedana", "Country", "Telegramsticker", "Rate", "Ship"]], ["⬇️", "Downloads", ["Play", "Ytmp3", "Ytmp4", "Mediafire", "Wallpaper", "Hdwallpaper", "Pinterest", "Tiktok", "Instagram", "Facebook", "Img", "Aio", "Fdroid", "Imgsearch", "Song", "Twitter", "Apk", "Spotify", "Spotifysearch", "Gitclone", "Splay", "Nsfw", "Npm", "Knackvideo", "Tiktokstalk"]], ["📌", "General", ["Owner", "Menu", "Test", "Alive", "Runtime", "Script", "Donate", "Clearchat", "Delete", "Getpp", "Gemini", "Elevenlab", "Lyrics", "Yts", "Vv", "Getgrouppp", "Panel", "Copy", "Vvdm", "8ballpool", "Bible", "Quran", "Shazam", "Statusd", "Audiospeed", "Eval", "Jid", "Lid", "Tempmail", "Tempinbox", "Poll", "Getdevice", "Channel-id", "Group-id", "Pair [session-id]", "Pairing", "Ping"]]]
-const totalCommands = categories.reduce((n, c) => n + c[2].length, 0)
-const wrapCommands = (cmds) => {
-    const lines = []
-    let line = ''
-    for (const cmd of cmds) {
-        const item = '`' + prefix + cmd.toLowerCase() + '`'
-        if ((line + '  ' + item).length > 42 && line) { lines.push('┃ ' + line); line = item }
-        else line = line ? line + '  ' + item : item
-    }
-    if (line) lines.push('┃ ' + line)
-    return lines.join('\n')
-}
-const categoryText = categories.map(([icon, name, cmds]) =>
-    `╭─「 ${icon} *${name.toUpperCase()}* · ${cmds.length} 」\n${wrapCommands(cmds)}\n╰─────────────────`
+const categories = [["SETTINGS", ["addowner","delowner","listowner","block","unblock","blocklist","anticall","joingc","join","restart","mode","edit","clearall","autobio","setpp","autoread","autotyping","autorecording","autorecordtype","autoviewstatus","autoreact","autolikestatus","chatbot","getsession","backup","update","setmenuimage","antidelete","setprefix","setfullpp","reveal","listgroup","listonline","setpaypoint","reportcommand"]], ["GROUPS", ["add","addall","promote","promoteall","demote","demoteall","kick","kickall","left","tagall","hidetag","totag","gc","warn","unwarn","all","antistatus","approve","reject","group","gcalert","addmetaai","removemetaai","opentime","closetime","setdesc","setgrouppicture","editinfo","invite","revoke","savecontact","sendcontact","contacttag","welcome","antilink","tagadmin","antibot","antispam"]], ["AI", ["aivoice","ai","search","chatgpt","analyze"]], ["ANIME", ["animeavatar","animeblush","animewave","animesmile","animepoke","animewink","animebonk","animebully","neko","waifu"]], ["IMG MAKER", ["create","ephoto","brat","toanime ⓟ","ephotolist","imagine","deepfake","toanime","firelogo","fakeigstory","carbon"]], ["CONVERT", ["sticker","take","toimage","tovideo","toaudio","tovideonote","tomp3","stickerpack","reanme","zipsearch","tovn","togif","toqr","addpdf","img2pdf","clearpdf","url","catbox","img2txt","get","fliptext","emojimix","tiny","ssweb","imgbb","tts","ocr","qrscan","vocalremover","colorize","remini","translate","removebg","toviewonce"]], ["FUN", ["readmore","define","flux","tictactoe","quotes","fact","truth","google","pickupline","flirt","story","stickkill","note","roast","predict","listnote","deletenote","insult","wasted","fakechannel","fakedana","country","telegramsticker","rate","ship"]], ["DOWNLOADS", ["play","ytmp3","ytmp4","mediafire","wallpaper","hdwallpaper","pinterest","tiktok","instagram","facebook","img","aio","fdroid","imgsearch","song","twitter","apk","spotify","spotifysearch","gitclone","splay","nsfw","npm","knackvideo","tiktokstalk"]], ["GENERAL", ["owner","menu","test","alive","runtime","script","donate","clearchat","delete","getpp","gemini","elevenlab","lyrics","yts","vv","getgrouppp","panel","copy","vvdm","8ballpool","bible","quran","shazam","statusd","audiospeed","eval","jid","lid","tempmail","tempinbox","poll","getdevice","channel-id","group-id","pair [session-id]","pairing","ping"]]]
+const totalCommands = categories.reduce((n, c) => n + c[1].length, 0)
+const categoryText = categories.map(([name, cmds]) =>
+    `┌──❒◈ ${name} ◈\n` + cmds.map(cmd => `│◈${cmd}`).join('\n') + `\n└❒`
 ).join('\n\n')
 const shadowmenuoh =
-`🌑 *SHADOW NEXUS ULTRA* 🌑
-━━━━━━━━━━━━━━━━━━
-👋 ${greeting}, *${userName}*!
-Welcome back — this bot is running for you.
+`👋 ${greeting}, *${userName}*!
 
-╭─「 👤 *YOUR INFO* 」
-┃ *User:* ${userName}${userNumber ? ' (+' + userNumber + ')' : ''}
-┃ *Owner:* ${ownername}
-┃ *Mode:* ${ShadowNexus.public ? 'Public' : 'Private'} · *Prefix:* [ ${prefix} ]
-┃ *Version:* v1.1.1 · *Speed:* ${menuSpeed.toFixed(4)}ms
-┃ *Commands:* ${totalCommands} ready
-╰─────────────────
+┌──❒◈ ཌ⌬ད 𝚂𝙷𝙰𝙳𝙾𝚆-𝙽𝙴𝚇𝚄𝚂-𝚄𝙻𝚃𝚁𝙰ཌ⌬ད˚𓋹 ◈
+│ *ᴘʀᴇꜰɪx:* [ ${prefix} ]
+│ *ᴏᴡɴᴇʀ:* ${ownername}
+│ *ᴍᴏᴅᴇ:* ${ShadowNexus.public ? '🌐 Public' : '🔒 Private'}
+│ *ꜱᴘᴇᴇᴅ:* ${menuSpeed.toFixed(4)}ms
+│ *ᴠᴇʀꜱɪᴏɴ:* v${global.botversion || '1.1.1'}
+│ *ᴄᴏᴍᴍᴀɴᴅꜱ:* ${totalCommands}
+└❒
 ${readmore}
 ${categoryText}
 
-━━━━━━━━━━━━━━━━━━
-🔗 *Pair / Deploy:* ${global.pairingSite}
-> *Powered by SHADOW NEXUS ULTRA*`
+
+> ⚡ Powered by ཌ⌬ད SHADOW-NEXUS-ULTRA ཌ⌬ད`
 try { await ShadowNexus.sendMessage(m.chat, { react: { text: '🌑', key: m.key } }) } catch {}
 try {
     // ONE message: menu image + full menu text + buttons together
