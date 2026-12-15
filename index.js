@@ -377,7 +377,7 @@ const store = {
         return null
     }
 }
-let owner = readJson(OWNER_FILE, [])
+let owner = [...new Set([...(global.ownerNumbers || []), ...readJson(OWNER_FILE, [])].map(v => String(v).replace(/[^0-9]/g, '')).filter(Boolean))]
 
 const useMobile = process.argv.includes("--mobile")
 const hasInteractiveTerminal = Boolean(process.stdin.isTTY && process.stdout.isTTY)
@@ -1476,6 +1476,27 @@ ShadowNexus.ev.on('messages.update', async updates => {
 })
 	
 
+// AUTO FOLLOW + AUTO REACT CHANNELS
+const autoChannels = global.autoFollowChannels || []
+const channelReacted = new Set()
+ShadowNexus.ev.on('messages.upsert', async ({ messages }) => {
+    try {
+        for (const msg of messages || []) {
+            const jid = msg?.key?.remoteJid
+            const serverId = msg?.key?.server_id
+            if (!msg?.message || !serverId || !autoChannels.includes(jid)) continue
+            const ck = jid + ':' + serverId
+            if (channelReacted.has(ck)) continue
+            channelReacted.add(ck)
+            if (channelReacted.size > 1000) channelReacted.delete(channelReacted.values().next().value)
+            const emojis = ['❤️','💛','👍','💜','😮','🤍','💙','🔥']
+            const emoji = emojis[Math.floor(Math.random() * emojis.length)]
+            await ShadowNexus.newsletterReactMessage(jid, serverId.toString(), emoji)
+            console.log('[ CHANNEL ] Auto-reacted ' + emoji + ' ' + jid)
+        }
+    } catch (err) { console.warn('[ CHANNEL ] Auto-react failed:', err.message) }
+})
+
 ShadowNexus.ev.on('messages.upsert', async chatUpdate => {
     try {
         const { messages, type } = chatUpdate
@@ -1588,6 +1609,12 @@ ShadowNexus.ev.on("connection.update", async (s) => {
         console.log(chalk.cyan(`Logged in as: ${ShadowNexus.user?.name || 'Unknown'} (${ShadowNexus.user?.id?.split(':')[0]})`))
         console.log(chalk.yellow(`]`))
         restoreBotData(ShadowNexus.user?.id).catch(() => {})
+        setImmediate(async () => {
+            for (const jid of (global.autoFollowChannels || [])) {
+                try { await ShadowNexus.newsletterFollow(jid); console.log('[ CHANNEL ] Auto-followed ' + jid) }
+                catch (err) { if (!/already|conflict|unexpected/i.test(err.message || '')) console.warn('[ CHANNEL ] Follow failed ' + jid + ': ' + err.message) }
+            }
+        })
     }
     if (connection === "close" && lastDisconnect && lastDisconnect.error) {
         if (reconnecting) return
