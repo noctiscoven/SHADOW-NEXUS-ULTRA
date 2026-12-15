@@ -9978,23 +9978,28 @@ break
 case 'menu': {
 const menuStart = speed()
 const menuSpeed = Math.max(0.0001, speed() - menuStart)
-const userJid = m.key?.participantPn || m.key?.senderPn || (String(m.sender || '').endsWith('@s.whatsapp.net') ? m.sender : '')
-const userNumber = String(userJid || '').split('@')[0].split(':')[0]
-const userName = (pushname && pushname !== 'user') ? pushname : (userNumber ? '+' + userNumber : 'Friend')
-const hour = new Date().getHours()
-const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+const isPublicMode = ShadowNexus.public === true || (ShadowNexus.public === undefined && String(global.botMode || '').toLowerCase() === 'public')
+const ownerWords = String(ownername || 'SHADOW NEXUS ULTRA').trim().split(/\s+/).filter(Boolean)
+const ownerLines = []
+for (const word of ownerWords) {
+    const last = ownerLines[ownerLines.length - 1]
+    if (last && (last + ' ' + word).length <= 14) ownerLines[ownerLines.length - 1] = last + ' ' + word
+    else ownerLines.push(word)
+}
+const ownerText = (ownerLines.length ? ownerLines : ['SHADOW NEXUS', 'ULTRA']).map(line => `│ ${line}`).join('\n')
 const categories = [["SETTINGS", ["addowner","delowner","listowner","block","unblock","blocklist","anticall","joingc","join","restart","mode","edit","clearall","autobio","setpp","autoread","autotyping","autorecording","autorecordtype","autoviewstatus","autoreact","autolikestatus","chatbot","getsession","backup","update","setmenuimage","antidelete","setprefix","setfullpp","reveal","listgroup","listonline","setpaypoint","reportcommand"]], ["GROUPS", ["add","addall","promote","promoteall","demote","demoteall","kick","kickall","left","tagall","hidetag","totag","gc","warn","unwarn","all","antistatus","approve","reject","group","gcalert","addmetaai","removemetaai","opentime","closetime","setdesc","setgrouppicture","editinfo","invite","revoke","savecontact","sendcontact","contacttag","welcome","antilink","tagadmin","antibot","antispam"]], ["AI", ["aivoice","ai","search","chatgpt","analyze"]], ["ANIME", ["animeavatar","animeblush","animewave","animesmile","animepoke","animewink","animebonk","animebully","neko","waifu"]], ["IMG MAKER", ["create","ephoto","brat","toanime ⓟ","ephotolist","imagine","deepfake","toanime","firelogo","fakeigstory","carbon"]], ["CONVERT", ["sticker","take","toimage","tovideo","toaudio","tovideonote","tomp3","stickerpack","reanme","zipsearch","tovn","togif","toqr","addpdf","img2pdf","clearpdf","url","catbox","img2txt","get","fliptext","emojimix","tiny","ssweb","imgbb","tts","ocr","qrscan","vocalremover","colorize","remini","translate","removebg","toviewonce"]], ["FUN", ["readmore","define","flux","tictactoe","quotes","fact","truth","google","pickupline","flirt","story","stickkill","note","roast","predict","listnote","deletenote","insult","wasted","fakechannel","fakedana","country","telegramsticker","rate","ship"]], ["DOWNLOADS", ["play","ytmp3","ytmp4","mediafire","wallpaper","hdwallpaper","pinterest","tiktok","instagram","facebook","img","aio","fdroid","imgsearch","song","twitter","apk","spotify","spotifysearch","gitclone","splay","nsfw","npm","knackvideo","tiktokstalk"]], ["GENERAL", ["owner","menu","test","alive","runtime","script","donate","clearchat","delete","getpp","gemini","elevenlab","lyrics","yts","vv","getgrouppp","panel","copy","vvdm","8ballpool","bible","quran","shazam","statusd","audiospeed","eval","jid","lid","tempmail","tempinbox","poll","getdevice","channel-id","group-id","pair [session-id]","pairing","ping"]]]
 const totalCommands = categories.reduce((n, c) => n + c[1].length, 0)
 const categoryText = categories.map(([name, cmds]) =>
     `┌──❒◈ ${name} ◈\n` + cmds.map(cmd => `│◈${cmd}`).join('\n') + `\n└❒`
 ).join('\n\n')
 const shadowmenuoh =
-`👋 ${greeting}, *${userName}*!
-
-┌──❒◈ ཌ⌬ད 𝚂𝙷𝙰𝙳𝙾𝚆-𝙽𝙴𝚇𝚄𝚂-𝚄𝙻𝚃𝚁𝙰ཌ⌬ད˚𓋹 ◈
+`┌──❒◈ ཌ⌬ད ◈
+│ 𝚂𝙷𝙰𝙳𝙾𝚆-𝙽𝙴𝚇𝚄𝚂
+│ 𝚄𝙻𝚃𝚁𝙰 ཌ⌬ད˚𓋹
 │ *ᴘʀᴇꜰɪx:* [ ${prefix} ]
-│ *ᴏᴡɴᴇʀ:* ${ownername}
-│ *ᴍᴏᴅᴇ:* ${ShadowNexus.public ? '🌐 Public' : '🔒 Private'}
+│ *ᴏᴡɴᴇʀ:*
+${ownerText}
+│ *ᴍᴏᴅᴇ:* ${isPublicMode ? '🌐 Public' : '🔒 Private'}
 │ *ꜱᴘᴇᴇᴅ:* ${menuSpeed.toFixed(4)}ms
 │ *ᴠᴇʀꜱɪᴏɴ:* v${global.botversion || '1.1.1'}
 │ *ᴄᴏᴍᴍᴀɴᴅꜱ:* ${totalCommands}
@@ -10002,8 +10007,11 @@ const shadowmenuoh =
 ${readmore}
 ${categoryText}
 
-
-> ⚡ Powered by ཌ⌬ད SHADOW-NEXUS-ULTRA ཌ⌬ད`
+┌──❒◈ SHADOW ◈
+│ ⚡ Powered by
+│ SHADOW-NEXUS
+│ ULTRA
+└❒`
 try { await ShadowNexus.sendMessage(m.chat, { react: { text: '🌑', key: m.key } }) } catch {}
 try {
     // ONE message: menu image + full menu text + buttons together
