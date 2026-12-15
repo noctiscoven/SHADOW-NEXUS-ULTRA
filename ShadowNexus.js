@@ -214,7 +214,25 @@ export default async function ShadowNexusHandler(ShadowNexus, m, chatUpdate, sto
         await addSignalRepositoryAliases(ShadowNexus, ownerIds)
         const isCreator = [...senderIds].some(id => ownerIds.has(id)) || m.key?.fromMe === true
         
+// Command reactions: loading ⌛ -> done ✅ / denied 🚫
+let cmdDenied = false
+let lastCmdReact = ''
+let reactChain = Promise.resolve()
+const reactCmd = (emoji) => {
+    if (!isCmd || lastCmdReact === emoji) return
+    lastCmdReact = emoji
+    reactChain = reactChain.then(() => ShadowNexus.sendMessage(m.chat, { react: { text: emoji, key: m.key } })).catch(() => {})
+}
 const reply = (teks) => {
+    if (isCmd) {
+        const t = String(teks || '').trim()
+        if (/^[❌⚠️⛔🚫]/u.test(t) || /access denied|only .*owner|only .*admin|restricted|premium users only|can only be used|invalid|example:|please (enter|provide|reply|use)|^use:/i.test(t)) {
+            cmdDenied = true
+            reactCmd('🚫')
+        } else {
+            reactCmd('✅')
+        }
+    }
     ShadowNexus.sendMessage(
         m.chat,
         { text: teks },
@@ -248,7 +266,7 @@ if (global.autorecordtype) {
 }
 
 if (!ShadowNexus.public) {
-    if (!isCreator && !m.key.fromMe) return
+    if (!isCreator && !m.key.fromMe) { reactCmd('🚫'); return }
 }
 
 if (autobio) {
@@ -279,10 +297,11 @@ m.message && m.isGroup
 )
 }
 
+if (isCmd) reactCmd('⌛')
 switch (command) {
 case 'ping': {
     const start = performance.now()
-    try { await ShadowNexus.sendMessage(m.chat, { react: { text: "🏓", key: m.key } }) } catch {}
+    try { await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } }) } catch {}
     const latency = Math.max(1, Math.round(performance.now() - start))
     const up = Math.floor(process.uptime())
     const uptime = `${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h ${Math.floor(up%3600/60)}m ${up%60}s`
@@ -473,7 +492,7 @@ case 'flux': {
         if (!q) return reply(`⚠️ Example: *${prefix + command} car*`)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎨', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         const apiUrl = `https://omegatech-api.dixonomega.tech/api/ai/magicstudio?prompt=${encodeURIComponent(q)}`
@@ -491,7 +510,7 @@ case 'flux': {
         console.error('Error generating flux image')
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('❌ Error generating flux image, please try again.')
@@ -506,7 +525,7 @@ case 'tiktok': {
     }
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "📥", key: m.key }
+            react: { text: "⌛", key: m.key }
         });
 
         if (text.startsWith("http")) {
@@ -589,7 +608,7 @@ case 'tiktokstalk': case 'tiktoksearch': {
     if (!text) return reply(`*Example:* ${prefix + command} username`);
     
     try {
-        await ShadowNexus.sendMessage(m.chat, { react: { text: "🔍", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } });
         
         const apiUrl = `https://api.eliteprotech.site/search/tiktokstalk?username=${encodeURIComponent(text)}`;
         const { data } = await axios.get(apiUrl);
@@ -630,7 +649,7 @@ case 'mediafire': {
     if (!text) return reply(`*Example:* ${prefix + command} https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/archive/refs/heads/main.zip`);
     
     try {
-        await ShadowNexus.sendMessage(m.chat, { react: { text: `📥`, key: m?.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: `⌛`, key: m?.key } });
         
         const apiUrl = `https://api.eliteprotech.site/download/mediafire?url=${encodeURIComponent(text)}`;
         const { data } = await axios.get(apiUrl);
@@ -799,7 +818,7 @@ case 'ytmp3': {
     if (!text) return reply(`*Example:* ${prefix + command} Faded by Alan Walker`);
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎵', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
         const ytRegex = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/i;
         let video;
@@ -811,7 +830,7 @@ case 'ytmp3': {
             video = search.videos[0];
             if (!video) {
                 await ShadowNexus.sendMessage(m.chat, {
-                    react: { text: '❌', key: m.key }
+                    react: { text: '🚫', key: m.key }
                 });
                 return reply(`*No results found for:* ${text}`);
             }
@@ -843,7 +862,7 @@ case 'ytmp3': {
         });
         if (!data?.status || !data?.download?.downloadUrl) {
             await ShadowNexus.sendMessage(m.chat, {
-                react: { text: '❌', key: m.key }
+                react: { text: '🚫', key: m.key }
             });
             return reply('*❌ Failed to fetch the song! Try again later.*');
         }
@@ -868,7 +887,7 @@ case 'ytmp3': {
     } catch (error) {
         console.error('Play command error:', error);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '⚠️', key: m.key }
+            react: { text: '🚫', key: m.key }
         });
         return reply('_*An error occurred while downloading the song.*_');
     }
@@ -880,7 +899,7 @@ case 'ytmp4': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: `📽️`, key: m.key }
+            react: { text: `⌛`, key: m.key }
         });
 
         const ytRegex = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\//i;
@@ -947,7 +966,7 @@ case 'ytmp4': {
         console.error(error);
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: `❌`, key: m.key }
+            react: { text: `🚫`, key: m.key }
         });
 
         reply('❌ An error occurred while processing your request.');
@@ -958,7 +977,7 @@ case 'anime': {
   if (!text) return reply(`*Example*: ${prefix + command} Anime`);
   
   try {
-    await ShadowNexus.sendMessage(m.chat, { react: { text: `🎨`, key: m.key } });
+    await ShadowNexus.sendMessage(m.chat, { react: { text: `⌛`, key: m.key } });
     
     const apiUrlForImages = `https://img.hazex.workers.dev/?prompt=${encodeURIComponent(text)}`;
     
@@ -1096,7 +1115,7 @@ case 'yts':
 case 'ytsearch': {
     if (!text) return reply(`❌ Example: ${prefix + command} Alan Walker Alone`);
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: "⏳", key: m.key }
+        react: { text: "⌛", key: m.key }
     });
     try {
         const search = await yts(text);
@@ -1134,7 +1153,7 @@ case 'ytsearch': {
     } catch (err) {
         console.error("YTS Error:", err);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "❌", key: m.key }
+            react: { text: "🚫", key: m.key }
         });
         reply(`❌ Error fetching results:\n${err.message}`);
     }
@@ -1366,7 +1385,7 @@ case 'screenshot': {
     }
 
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '🖼️', key: m.key }
+        react: { text: '⌛', key: m.key }
     })
 
     try {
@@ -1389,7 +1408,7 @@ case 'screenshot': {
         console.log('SSWeb error:', error.message)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('❌ Failed to capture the screenshot.\nPlease try again later.')
@@ -1449,7 +1468,7 @@ case 'vvdm': {
         const ownerNumber = ShadowNexus.user.id.split(':')[0] + '@s.whatsapp.net';
         
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "👄", key: m.key }
+            react: { text: "⌛", key: m.key }
         });
         
         let quotedMsg = m.quoted;
@@ -1497,7 +1516,7 @@ case 'vvdm': {
     } catch (error) {
         console.error("Error opening view-once message:", error);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "❌", key: m.key }
+            react: { text: "🚫", key: m.key }
         });
     }
 }
@@ -1506,7 +1525,7 @@ case 'song': {
     if (!text) return reply(`*Example*: ${prefix + command} Faded by Alan Walker or YouTube URL`);
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: `🎶`, key: m.key }
+            react: { text: `⌛`, key: m.key }
         });
         let videoUrl;
         let videoTitle;
@@ -1556,7 +1575,7 @@ case 'song': {
     } catch (error) {
         console.error('Song Downloader Error:', error);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: `❌`, key: m.key }
+            react: { text: `🚫`, key: m.key }
         });
         reply(`❌ An error occurred while downloading.`);
     }
@@ -1692,7 +1711,7 @@ case 'quran': {
     if (!text) return reply(`🕌 Please enter surah number or name.\n\nExample: ${prefix + command} 1`)
 
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '🕌', key: m.key }
+        react: { text: '⌛', key: m.key }
     })
 
     try {
@@ -1755,7 +1774,7 @@ ${translatedTafsirEnglish.text}`
         console.log('Quran error:', error.message)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('❌ Error fetching Quran surah.')
@@ -1784,7 +1803,7 @@ case 'save': {
         
         // React ⏳ (processing started)
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "💱", key: m.key }
+            react: { text: "⌛", key: m.key }
         });
         
         if (mime) {
@@ -1831,7 +1850,7 @@ case 'save': {
         
         // React ❌ (failure)
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "❌", key: m.key }
+            react: { text: "🚫", key: m.key }
         });
     }
 }
@@ -1915,7 +1934,7 @@ case 'splay': {
         }
         
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎧', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         let spotifyUrl = text
@@ -2439,7 +2458,7 @@ reply(`✅ Added: ${addedCount}\n❌ Failed: ${failed.length > 0 ? failed.join('
 break
 case 'pinterest': {
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: "📌", key: m.key }
+        react: { text: "⌛", key: m.key }
     });
 
     if (!text) {
@@ -2728,7 +2747,7 @@ case 'img': {
         )
     }
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '⏳', key: m.key }
+        react: { text: '⌛', key: m.key }
     })
     const res = await axios.get(
         `https://api.eliteprotech.site/image/bingimg?q=${encodeURIComponent(text)}`
@@ -2739,7 +2758,7 @@ case 'img': {
         !res.data.results.length
     ) {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
         return reply('❌ No images found.')
     }
@@ -2798,7 +2817,7 @@ case 'img': {
 
     if (!validCards.length) {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
         return reply('❌ Failed to process images.')
     }
@@ -2874,7 +2893,7 @@ case 'img': {
 case 'removebg': {
   try {
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '⏳', key: m.key }
+      react: { text: '⌛', key: m.key }
     });
 
     let imgUrl = text;
@@ -2889,7 +2908,7 @@ case 'removebg': {
         fs.unlinkSync(mediaPath);
       } else {
         await ShadowNexus.sendMessage(m.chat, {
-          react: { text: '❌', key: m.key }
+          react: { text: '🚫', key: m.key }
         });
         return reply(
           `❌ Please reply to an image or provide an image URL.\n\nExample:\n${prefix}removebg https://example.com/image.jpg`
@@ -2899,7 +2918,7 @@ case 'removebg': {
 
     if (!imgUrl) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply(
         `❌ Please reply to an image or provide an image URL.\n\nExample:\n${prefix}removebg https://example.com/image.jpg`
@@ -2912,7 +2931,7 @@ case 'removebg': {
 
     if (!data?.success || !data?.result) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply('❌ Failed to remove background.');
     }
@@ -2933,7 +2952,7 @@ case 'removebg': {
   } catch (error) {
     console.error(error);
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '❌', key: m.key }
+      react: { text: '🚫', key: m.key }
     });
     reply('❌ Error occurred while removing background.');
   }
@@ -3001,7 +3020,7 @@ case 'img2txt': {
 case 'wasted': {
   try {
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '⏳', key: m.key }
+      react: { text: '⌛', key: m.key }
     });
 
     let imgUrl = text;
@@ -3016,7 +3035,7 @@ case 'wasted': {
         fs.unlinkSync(mediaPath);
       } else {
         await ShadowNexus.sendMessage(m.chat, {
-          react: { text: '❌', key: m.key }
+          react: { text: '🚫', key: m.key }
         });
         return reply(
           `❌ Please reply to an image or provide an image URL.\n\nExample:\n${prefix}wasted https://example.com/image.jpg`
@@ -3026,7 +3045,7 @@ case 'wasted': {
 
     if (!imgUrl) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply(
         `❌ Please reply to an image or provide an image URL.\n\nExample:\n${prefix}wasted https://example.com/image.jpg`
@@ -3039,7 +3058,7 @@ case 'wasted': {
 
     if (!data?.success || !data?.url) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply('❌ Failed to generate wasted image.');
     }
@@ -3060,7 +3079,7 @@ case 'wasted': {
   } catch (error) {
     console.error(error);
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '❌', key: m.key }
+      react: { text: '🚫', key: m.key }
     });
     reply('❌ Error occurred while generating wasted image.');
   }
@@ -3072,7 +3091,7 @@ case 'enhance':
 case 'upscale': {
   try {
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '⏳', key: m.key }
+      react: { text: '⌛', key: m.key }
     });
 
     let imgUrl = text;
@@ -3087,7 +3106,7 @@ case 'upscale': {
         fs.unlinkSync(mediaPath);
       } else {
         await ShadowNexus.sendMessage(m.chat, {
-          react: { text: '❌', key: m.key }
+          react: { text: '🚫', key: m.key }
         });
         return reply(
           `❌ Please reply to an image or provide an image URL.\n\nExample:\n${prefix + command} https://example.com/image.jpg`
@@ -3097,7 +3116,7 @@ case 'upscale': {
 
     if (!imgUrl) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply(
         `❌ Please reply to an image or provide an image URL.\n\nExample:\n${prefix + command} https://example.com/image.jpg`
@@ -3129,7 +3148,7 @@ case 'upscale': {
   } catch (error) {
     console.error(error);
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '❌', key: m.key }
+      react: { text: '🚫', key: m.key }
     });
     reply('❌ Error occurred while upscaling image.');
   }
@@ -3257,7 +3276,7 @@ case 'fb': {
     if (!text) return reply(`Give Me A Facebook Video Link \n\n*Example:* ${prefix + command} https://www.facebook.com/share/v/15PtWTGvW9/`);
 
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: `📥`, key: m.key }
+        react: { text: `⌛`, key: m.key }
     });
 
     try {
@@ -3285,7 +3304,7 @@ case 'fb': {
 
         } else {
             await ShadowNexus.sendMessage(m.chat, {
-                react: { text: `❌`, key: m.key }
+                react: { text: `🚫`, key: m.key }
             });
 
             reply("❌ Unable to fetch the Facebook video. Please check the URL and try again.");
@@ -3295,7 +3314,7 @@ case 'fb': {
         console.error('Error in Facebook Downloader:', error.message);
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: `⚠️`, key: m.key }
+            react: { text: `🚫`, key: m.key }
         });
 
         reply("❌ An error occurred while processing your request. Please try again later.");
@@ -3311,7 +3330,7 @@ case 'igstory': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: `🎨`, key: m.key }
+            react: { text: `⌛`, key: m.key }
         });
 
         const storyText = text;
@@ -3348,7 +3367,7 @@ case 'igstory': {
         console.error('Fake IG Story Error:', error);
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: `❌`, key: m.key }
+            react: { text: `🚫`, key: m.key }
         });
 
         reply(`❌ Failed to generate fake Instagram story.`);
@@ -3364,7 +3383,7 @@ case 'ig': {
         );
     }
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: "📥", key: m.key }
+        react: { text: "⌛", key: m.key }
     });
     try {
         const apiUrl = `https://api.eliteprotech.site/download/instagram?url=${encodeURIComponent(text)}`;
@@ -3373,7 +3392,7 @@ case 'ig': {
         });
         if (!data?.success || !data?.data?.media?.url) {
             await ShadowNexus.sendMessage(m.chat, {
-                react: { text: "❌", key: m.key }
+                react: { text: "🚫", key: m.key }
             });
             return reply(
                 "❌ Unable to fetch the Instagram media. Please check the link and try again."
@@ -3415,7 +3434,7 @@ case 'ig': {
     } catch (error) {
         console.error("Instagram Downloader:", error);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "❌", key: m.key }
+            react: { text: "🚫", key: m.key }
         });
         return reply(
             `❌ Failed to download the Instagram media.\n\n${error.message}`
@@ -3678,7 +3697,7 @@ case 'npm': {
     }
     
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: "⏱", key: m.key }
+        react: { text: "⌛", key: m.key }
     });
     
     try {
@@ -3698,7 +3717,7 @@ case 'gemini': {
         
         reply(res.result);
     } catch (err) {
-        await ShadowNexus.sendMessage(m.chat, { react: { text: '❌', key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: '🚫', key: m.key } });
         reply(`Gemini cannot answer that question.`);
     }
 }
@@ -3707,7 +3726,7 @@ case 'aio': {
     if (!text)
         return reply(`Give Me A Video URL (Facebook, TikTok, etc.)\n\n*Example:* ${prefix + command} https://www.facebook.com/share/v/15PtWTGvW9/`);
     
-    await ShadowNexus.sendMessage(m.chat, { react: { text: `📥`, key: m?.key } });
+    await ShadowNexus.sendMessage(m.chat, { react: { text: `⌛`, key: m?.key } });
     
     try {
         const apiUrl = `https://api.eliteprotech.site/download/aio?url=${encodeURIComponent(text)}`;
@@ -3762,7 +3781,7 @@ case 'create': {
             return reply(`⚠️ Example: *${prefix + command} a man walking home*`);
         }
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "🖼️", key: m.key }
+            react: { text: "⌛", key: m.key }
         });
         const imageUrl = `https://api.eliteprotech.site/ai/zonerai?prompt=${encodeURIComponent(q)}`;
         await ShadowNexus.sendMessage(
@@ -3779,7 +3798,7 @@ case 'create': {
     } catch (error) {
         console.error("Create Error:", error);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "❌", key: m.key }
+            react: { text: "🚫", key: m.key }
         });
         reply("❌ Failed to generate the image. Please try again.");
     }
@@ -3798,7 +3817,7 @@ const isPremium = await checkPremiumUser(m.sender)
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎨', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         const media = await quoted.download()
@@ -3834,7 +3853,7 @@ const isPremium = await checkPremiumUser(m.sender)
     } catch (error) {
         console.log(error)
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
         reply('Error processing anime conversion')
     }
@@ -3925,7 +3944,7 @@ ${prefix}elevenlab mrbeast hello world`
 
     try {
         // ⏳ React while generating
-        await ShadowNexus.sendMessage(m.chat, { react: { text: "⏳", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } });
 
         const apiUrl = `https://api.eliteprotech.site/tools/elevenlab?q=${encodeURIComponent(text)}&voicename=${encodeURIComponent(voice)}`;
         const res = await fetch(apiUrl);
@@ -3945,12 +3964,12 @@ ${prefix}elevenlab mrbeast hello world`
             );
         } else {
             // ❌ Failed reaction
-            await ShadowNexus.sendMessage(m.chat, { react: { text: "❌", key: m.key } });
+            await ShadowNexus.sendMessage(m.chat, { react: { text: "🚫", key: m.key } });
             reply(data.error || "❌ Failed to generate audio.");
         }
 
     } catch (e) {
-        await ShadowNexus.sendMessage(m.chat, { react: { text: "⚠️", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "🚫", key: m.key } });
         reply(`⚠️ Error: ${e.message}`);
     }
 }
@@ -4194,7 +4213,7 @@ case 'tourl': {
             return reply("📎 Reply to an image, video, or document to upload.");
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "☁️", key: m.key }
+            react: { text: "⌛", key: m.key }
         });
 
         const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
@@ -4263,7 +4282,7 @@ case 'catbox': case 'url': {
     try {
         if (!m.quoted) return reply("📎 Reply to an image, video, or audio to create a Catbox URL.");
 
-        await ShadowNexus.sendMessage(m.chat, { react: { text: "📤", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } });
 
         const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
 
@@ -4375,7 +4394,7 @@ case 'story': {
     if (!text) return reply(`*Example:* ${prefix + command} A lonely hacker discovers an AI hidden deep inside the internet.`);
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "📖", key: m.key }
+            react: { text: "⌛", key: m.key }
         });
         const apiUrl = `https://api.eliteprotech.site/ai/story?text=${encodeURIComponent(text)}`;
         const response = await axios.get(apiUrl);
@@ -4500,7 +4519,7 @@ case 'aimusic': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎶', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
 
         await ShadowNexus.sendMessage(m.chat, {
@@ -4548,7 +4567,7 @@ case 'nsfw': {
             apiURL = `https://api.eliteprotech.site/download/nsfw?s=${encodeURIComponent(text)}`;
         }
 
-        await ShadowNexus.sendMessage(m.chat, { react: { text: "🎥", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } });
 
         const res = await axios.get(apiURL);
 
@@ -4599,7 +4618,7 @@ case 'session': case 'pair': {
     if (!text) return reply(`⚠️ Please provide a phone number!\n\nExample: ${prefix + command} 2347084893193`);
     
     try {
-        await ShadowNexus.sendMessage(m.chat, { react: { text: "⏳", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } });
         
         const apiUrl = `https://api.eliteprotech.site/tools/pair?number=${encodeURIComponent(text)}`;
         const response = await axios.get(apiUrl);
@@ -4706,7 +4725,7 @@ case 'apk': {
     if (!text) return reply(`📦 Enter app name!\n\nExample: ${prefix + command} gemini`);
 
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '⏳', key: m.key }
+        react: { text: '⌛', key: m.key }
     });
 
     try {
@@ -4716,7 +4735,7 @@ case 'apk': {
 
         if (!data?.status || !Array.isArray(data.results) || !data.results.length) {
             await ShadowNexus.sendMessage(m.chat, {
-                react: { text: '❌', key: m.key }
+                react: { text: '🚫', key: m.key }
             });
             return reply('❌ No APK found.');
         }
@@ -4726,7 +4745,7 @@ case 'apk': {
 
         if (!apkUrl) {
             await ShadowNexus.sendMessage(m.chat, {
-                react: { text: '❌', key: m.key }
+                react: { text: '🚫', key: m.key }
             });
             return reply('❌ Download link not found.');
         }
@@ -4762,7 +4781,7 @@ case 'apk': {
         console.log('APK error:', err.message);
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         });
 
         reply('❌ Error downloading APK.');
@@ -4903,7 +4922,7 @@ case 'poll': {
         };
         
         await ShadowNexus.sendMessage(m.chat, pollMessage, { quoted: m });
-        await ShadowNexus.sendMessage(m.chat, { react: { text: "🗳️", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } });
         
     } catch (err) {
         console.error("Poll command error:", err);
@@ -5071,7 +5090,7 @@ break;
 case 'bet': {
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '⚽', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
 
         const apiUrl = 'https://apiskeith.top/bet';
@@ -5123,7 +5142,7 @@ break
 case 'vocalremover': {
   try {
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '⏳', key: m.key }
+      react: { text: '⌛', key: m.key }
     });
 
     let audioUrl = text;
@@ -5139,7 +5158,7 @@ case 'vocalremover': {
         fs.unlinkSync(mediaPath);
       } else {
         await ShadowNexus.sendMessage(m.chat, {
-          react: { text: '❌', key: m.key }
+          react: { text: '🚫', key: m.key }
         });
         return reply(
           `❌ Please reply to an audio file or provide an audio URL.\n\nExample:\n${prefix}vocalremove https://example.com/song.mp3`
@@ -5149,7 +5168,7 @@ case 'vocalremover': {
 
     if (!audioUrl) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply(
         `❌ Please reply to an audio file or provide an audio URL.\n\nExample:\n${prefix}vocalremove https://example.com/song.mp3`
@@ -5164,7 +5183,7 @@ case 'vocalremover': {
 
     if (!data?.success || !data?.instrumental || !data?.vocal) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply('❌ Failed to remove vocals from audio.');
     }
@@ -5198,7 +5217,7 @@ case 'vocalremover': {
   } catch (error) {
     console.error(error);
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '❌', key: m.key }
+      react: { text: '🚫', key: m.key }
     });
     reply('❌ Error occurred while removing vocals.');
   }
@@ -5207,7 +5226,7 @@ case 'vocalremover': {
 case 'colorize': {
   try {
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '⏳', key: m.key }
+      react: { text: '⌛', key: m.key }
     });
 
     // Default sharp enhancement prompt
@@ -5240,7 +5259,7 @@ case 'colorize': {
 
     if (!imgUrl) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply(
         `❌ Please reply to an image or provide an image URL.\n\n` +
@@ -5259,7 +5278,7 @@ case 'colorize': {
 
     if (!data?.success || !data?.result) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply('❌ Failed to colorize image.');
     }
@@ -5282,7 +5301,7 @@ case 'colorize': {
   } catch (error) {
     console.error(error);
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '❌', key: m.key }
+      react: { text: '🚫', key: m.key }
     });
     reply('❌ Error occurred while colorizing image.');
   }
@@ -5291,7 +5310,7 @@ case 'colorize': {
 case 'deepfake': {
   try {
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '⏳', key: m.key }
+      react: { text: '⌛', key: m.key }
     });
 
     let prompt = 'Change my image';
@@ -5318,7 +5337,7 @@ case 'deepfake': {
 
     if (!imgUrl) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply(
         `❌ Please reply to an image or provide an image URL.\n\n` +
@@ -5337,7 +5356,7 @@ case 'deepfake': {
 
     if (!data?.success || !data?.result?.generate_url) {
       await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '❌', key: m.key }
+        react: { text: '🚫', key: m.key }
       });
       return reply('❌ Deepfake generation failed.');
     }
@@ -5360,7 +5379,7 @@ case 'deepfake': {
   } catch (error) {
     console.error(error);
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '❌', key: m.key }
+      react: { text: '🚫', key: m.key }
     });
     reply('❌ Error occurred while generating deepfake image.');
   }
@@ -5400,7 +5419,7 @@ case 'fdroid': {
 
   try {
     await ShadowNexus.sendMessage(m.chat, {
-      react: { text: '🔍', key: m.key }
+      react: { text: '⌛', key: m.key }
     })
 
     const apiUrl = `https://api.eliteprotech.site/download/fdriod?q=${encodeURIComponent(text)}`
@@ -5535,7 +5554,7 @@ case 'sp': {
         }
         await ShadowNexus.sendMessage(m.chat, {
             react: {
-                text: '⏳',
+                text: '⌛',
                 key: m.key
             }
         })
@@ -5564,7 +5583,7 @@ case 'sp': {
             console.log('StickerPack error:', err)
             await ShadowNexus.sendMessage(m.chat, {
                 react: {
-                    text: '❌',
+                    text: '⌛',
                     key: m.key
                 }
             })
@@ -5791,7 +5810,7 @@ case 'gcstatus': {
     } catch {}
     await ShadowNexus.sendMessage(m.chat, {
         react: {
-            text: '⏳',
+            text: '⌛',
             key: m.key
         }
     })
@@ -5800,7 +5819,7 @@ case 'gcstatus': {
             if (!msgText) {
                 await ShadowNexus.sendMessage(m.chat, {
                     react: {
-                        text: '❌',
+                        text: '⌛',
                         key: m.key
                     }
                 })
@@ -5928,7 +5947,7 @@ case 'gcstatus': {
         }
         await ShadowNexus.sendMessage(m.chat, {
             react: {
-                text: '❌',
+                text: '⌛',
                 key: m.key
             }
         })
@@ -5939,7 +5958,7 @@ case 'gcstatus': {
         console.log('GroupStatus error:', err)
         await ShadowNexus.sendMessage(m.chat, {
             react: {
-                text: '❌',
+                text: '⌛',
                 key: m.key
             }
         })
@@ -6046,7 +6065,7 @@ case 'copilot': {
     
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "🔍", key: m.key }
+            react: { text: "⌛", key: m.key }
         })
         
         const apiUrl = `https://api.eliteprotech.site/ai/copilot?q=${encodeURIComponent(text)}`
@@ -6235,7 +6254,7 @@ case 'imagine': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "🎨", key: m.key }
+            react: { text: "⌛", key: m.key }
         })
 
         const { data } = await axios.get(
@@ -6322,7 +6341,7 @@ ${prefix + command} SHADOW NEXUS ULTRA | 35K | Welcome To My Channel | 06/04/20`
 
 try {
 
-await ShadowNexus.sendMessage(m.chat, { react: { text: "📢", key: m.key } })
+await ShadowNexus.sendMessage(m.chat, { react: { text: "⌛", key: m.key } })
 
 let avatar
 
@@ -6370,7 +6389,7 @@ if (!text) return reply(`⚠️ Usage Example :
 ${prefix + command} 5.000`)
 
 await ShadowNexus.sendMessage(m.chat, {
-react: { text: "💳", key: m.key }
+react: { text: "⌛", key: m.key }
 })
 
 let nominal = text.trim()
@@ -6395,7 +6414,7 @@ console.log("FakeDana Error:", err)
 reply(`❌ Failed to create Fake Dana image.`)
 
 await ShadowNexus.sendMessage(m.chat, {
-react: { text: "❌", key: m.key }
+react: { text: "🚫", key: m.key }
 })
 
 }
@@ -6406,7 +6425,7 @@ case 'country': case 'countries': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "🌍", key: m.key }
+            react: { text: "⌛", key: m.key }
         });
 
         const { data } = await axios.get(
@@ -6491,7 +6510,7 @@ if (!q) return reply(`⚠️ Example:\n${prefix + command} https://t.me/addstick
 try {
 
 await ShadowNexus.sendMessage(m.chat,{
-react:{ text:"📦", key:m.key }
+react:{ text:"⌛", key:m.key }
 })
 
 let link = q.includes("t.me") ? q : `https://t.me/addstickers/${q}`
@@ -6812,7 +6831,7 @@ break
 case 'knackvideo': {
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎬', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
         
         const apiUrl = `https://apis.davidcyril.name.ng/knackvideos` 
@@ -6891,7 +6910,7 @@ case 'ephoto': {
         }
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎨', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
 
         const apiUrl = `https://eliteprotech-apis.vercel.app/ephoto?text=${encodeURIComponent(text)}&type=${type}`;
@@ -6926,7 +6945,7 @@ case 'brat': {
         if (!text) return reply(`⚠️ Example: *${prefix + command} hi*`)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🎨', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         const apiUrl = `https://eliteprotech-apis.vercel.app/canvas?text=${encodeURIComponent(text)}`
@@ -6946,7 +6965,7 @@ case 'brat': {
         console.error('Brat Sticker Error:', err)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('❌ Failed to create brat sticker.')
@@ -6970,7 +6989,7 @@ ${prefix + command} this is the issue`)
         const chatName = m.isGroup ? groupName : 'Private Chat'
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '📩', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         let reportText = `
@@ -7131,7 +7150,7 @@ ${quotedText}`
     } catch (error) {
         console.log(error)
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
         reply('Error sending report')
     }
@@ -7177,7 +7196,7 @@ Use ${prefix + command} list to view all currencies.`);
         // Full Frankfurter currency list
         if (args[0]?.toLowerCase() === 'list') {
             await ShadowNexus.sendMessage(m.chat, {
-                react: { text: '⏳', key: m.key }
+                react: { text: '⌛', key: m.key }
             });
 
             try {
@@ -7207,7 +7226,7 @@ Use ${prefix + command} list to view all currencies.`);
 
                 if (!currencies.length) {
                     await ShadowNexus.sendMessage(m.chat, {
-                        react: { text: '❌', key: m.key }
+                        react: { text: '🚫', key: m.key }
                     });
 
                     return reply('❌ Failed to retrieve the Frankfurt currency list.');
@@ -7263,7 +7282,7 @@ Use ${prefix + command} list to view all currencies.`);
                 console.error('currency list error:', err);
 
                 await ShadowNexus.sendMessage(m.chat, {
-                    react: { text: '❌', key: m.key }
+                    react: { text: '🚫', key: m.key }
                 });
 
                 return reply('❌ Failed to fetch the full currency list.');
@@ -7283,7 +7302,7 @@ Use ${prefix + command} list to view all currencies.`);
         }
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '💱', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
 
         const apiUrl =
@@ -7293,7 +7312,7 @@ Use ${prefix + command} list to view all currencies.`);
 
         if (!data?.success) {
             await ShadowNexus.sendMessage(m.chat, {
-                react: { text: '❌', key: m.key }
+                react: { text: '🚫', key: m.key }
             });
 
             return reply('❌ Failed to get the exchange rate.');
@@ -7316,7 +7335,7 @@ Use ${prefix + command} list to view all currencies.`);
         console.error('Rate command error:', err);
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         });
 
         return reply('❌ An error occurred while processing the exchange rate.');
@@ -7513,7 +7532,7 @@ case 'setfullprofilepicture': {
         const { Jimp, JimpMime } = JimpModule
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🖼️', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         const media = await m.quoted.download()
@@ -7550,7 +7569,7 @@ case 'setfullprofilepicture': {
         reply('Profile picture updated successfully')
     } catch (error) {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
         reply('Failed to update profile picture')
     }
@@ -7603,7 +7622,7 @@ case 'listgroup': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '⏳', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         const groups = await ShadowNexus.groupFetchAllParticipating()
@@ -7631,7 +7650,7 @@ case 'listgroup': {
         console.error(e)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('Failed to fetch group list')
@@ -7651,7 +7670,7 @@ case 'audiospeed': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '⏳', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         const tempDir = './database/temp'
@@ -7673,7 +7692,7 @@ case 'audiospeed': {
             if (err) {
                 console.error(err)
                 await ShadowNexus.sendMessage(m.chat, {
-                    react: { text: '❌', key: m.key }
+                    react: { text: '🚫', key: m.key }
                 })
                 return reply('Failed to process audio speed')
             }
@@ -7696,7 +7715,7 @@ case 'audiospeed': {
         console.error(e)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         if (inputPath && fs.existsSync(inputPath)) fs.unlinkSync(inputPath)
@@ -7711,7 +7730,7 @@ case '$': {
     if (!isCreator) return;
     if (!q) return reply(`⚠️ Provide a command\n\nExample:\n${prefix + command} ls`)
     try {
-        await ShadowNexus.sendMessage(m.chat, { react: { text: '⚙️', key: m.key } })
+        await ShadowNexus.sendMessage(m.chat, { react: { text: '⌛', key: m.key } })
         exec(q, { timeout: 60000, maxBuffer: 1024 * 1024 * 10 }, async (err, stdout, stderr) => {
             let output = stdout || stderr || '✅ Command executed (no output)'
             if (err) output = `❌ ${err.message}`
@@ -7820,7 +7839,7 @@ case 'roast': {
 
         await ShadowNexus.sendMessage(
             m.chat,
-            { react: { text: '🔥', key: m.key } }
+            { react: { text: '⌛', key: m.key } }
         )
 
         const { data } = await axios.get(
@@ -8115,7 +8134,7 @@ case 'addpdf': {
         }
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '📥', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
 
         const tempDir = path.join(
@@ -8165,7 +8184,7 @@ case 'addpdf': {
     } catch (error) {
         console.error('AddPDF Error:', error);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         });
         reply('❌ Failed to add image.');
     }
@@ -8199,7 +8218,7 @@ case 'image2pdf': {
             );
         }
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '📄', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
         const urls = [];
         for (const file of imageFiles) {
@@ -8242,7 +8261,7 @@ case 'image2pdf': {
     } catch (error) {
         console.error('IMG2PDF Error:', error);
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         });
         reply('❌ Failed to create PDF. Please try again.');
     }
@@ -8266,7 +8285,7 @@ case 'resetpdf': {
             force: true
         });
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '🗑️', key: m.key }
+            react: { text: '⌛', key: m.key }
         });
         reply('✅ PDF image collection cleared.');
     } catch (error) {
@@ -9139,7 +9158,7 @@ break
 case 'runtime':
 case 'uptime': {
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: "⚙️", key: m.key }
+        react: { text: "⌛", key: m.key }
     });
     const uptime = process.uptime();
     const hours = Math.floor(uptime / 3600);
@@ -9180,7 +9199,7 @@ case 'sc':
 case 'script':
 case 'repo': {
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: "⏳", key: m.key }
+        react: { text: "⌛", key: m.key }
     })
 
     try {
@@ -9219,7 +9238,7 @@ Pairing Website: https://shadow-nexus-pair.vercel.app
         console.log('Repo error:', error.message)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: "❌", key: m.key }
+            react: { text: "🚫", key: m.key }
         })
 
         await ShadowNexus.sendMessage(m.chat, {
@@ -9435,7 +9454,7 @@ case 'tovideo': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '⏳', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true })
@@ -9468,7 +9487,7 @@ case 'tovideo': {
         console.error('tomp4 error:', err)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply(`Failed to process media.\n${err?.message || err}`)
@@ -9485,7 +9504,7 @@ case 'toaudio': {
     }
 
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '⏳', key: m.key }
+        react: { text: '⌛', key: m.key }
     })
 
     try {
@@ -9509,7 +9528,7 @@ case 'toaudio': {
         console.error(err)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('Failed to convert media to audio.')
@@ -9524,7 +9543,7 @@ case 'tovideonote': {
     }
 
     await ShadowNexus.sendMessage(m.chat, {
-        react: { text: '⏳', key: m.key }
+        react: { text: '⌛', key: m.key }
     })
 
     try {
@@ -9546,7 +9565,7 @@ case 'tovideonote': {
 
     } catch (err) {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('Failed to convert video to video note.')
@@ -9590,7 +9609,7 @@ case 'togif': {
 
     try {
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '⏳', key: m.key }
+            react: { text: '⌛', key: m.key }
         })
 
         const media = await ShadowNexus.downloadAndSaveMediaMessage(qmsg)
@@ -9623,7 +9642,7 @@ case 'togif': {
         console.error(e)
 
         await ShadowNexus.sendMessage(m.chat, {
-            react: { text: '❌', key: m.key }
+            react: { text: '🚫', key: m.key }
         })
 
         reply('Failed to convert to GIF')
@@ -10012,18 +10031,17 @@ ${categoryText}
 │ SHADOW-NEXUS
 │ ULTRA
 └❒`
-try { await ShadowNexus.sendMessage(m.chat, { react: { text: '🌑', key: m.key } }) } catch {}
+try { await ShadowNexus.sendMessage(m.chat, { react: { text: '⌛', key: m.key } }) } catch {}
 try {
     // ONE message: menu image + full menu text + buttons together
     await sendInteractiveMessage(ShadowNexus, m.chat, {
         text: shadowmenuoh,
         title: '🌑 SHADOW NEXUS ULTRA',
-        footer: '🌑 SHADOW NEXUS ULTRA · tap a button below',
+        footer: '',
         ...(shadowpic ? { image: { buffer: shadowpic } } : {}),
         interactiveButtons: [
             { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 Pairing Site', url: global.pairingSite }) },
-            { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏓 Ping', id: `${prefix}ping` }) },
-            { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '📋 Menu', id: `${prefix}menu` }) }
+            { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏓 Ping', id: `${prefix}ping` }) }
         ]
     }, { quoted: m })
 } catch {
@@ -10033,7 +10051,9 @@ try {
 
 break
 }
+if (isCmd && !cmdDenied) reactCmd('✅')
 } catch (err) {
+if (typeof isCmd !== 'undefined' && isCmd) { try { await ShadowNexus.sendMessage(m.chat, { react: { text: '🚫', key: m.key } }) } catch {} }
 console.log(util.format(err))
 } 
 }
