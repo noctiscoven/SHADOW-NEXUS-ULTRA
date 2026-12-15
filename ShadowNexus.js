@@ -54,6 +54,8 @@ let _owner = [...new Set([...(global.ownerNumbers || []), ...readOwnerList()].ma
 let owner = [..._owner]
 let shadowpic
 try { shadowpic = fs.readFileSync(path.join(databaseDir, 'shadowpic.jpg')) } catch { shadowpic = null }
+let shadowmenuVideo
+try { shadowmenuVideo = fs.readFileSync(path.join(databaseDir, 'shadowmenu.mp4')) } catch { shadowmenuVideo = null }
 const settingsFile = path.join(databaseDir, 'settings.json')
 
 function writeOwnerList() {
@@ -6876,22 +6878,28 @@ break
 case 'setmenuimage': case 'setbotimage': {
     if (!isCreator) return reply('Only owner can use this command.')
 
-    if (!m.quoted || !/image/.test(mime)) {
-        return reply('Reply to an image to set as menu image.')
+    if (!m.quoted || !/(image|video)/.test(mime)) {
+        return reply('Reply to an image or video to set as menu media.')
     }
 
     try {
         let media = await quoted.download()
 
-        fs.writeFileSync('./database/shadowpic.jpg', media)
-
-        shadowpic = media
-
-        reply('✅ Menu image updated successfully!')
+        if (/video/.test(mime)) {
+            fs.writeFileSync(path.join(databaseDir, 'shadowmenu.mp4'), media)
+            shadowmenuVideo = media
+            reply('✅ Menu video updated successfully!')
+        } else {
+            fs.writeFileSync(path.join(databaseDir, 'shadowpic.jpg'), media)
+            shadowpic = media
+            try { fs.unlinkSync(path.join(databaseDir, 'shadowmenu.mp4')) } catch {}
+            shadowmenuVideo = null
+            reply('✅ Menu image updated successfully!')
+        }
 
     } catch (err) {
         console.error(err)
-        reply('❌ Failed to update menu image.')
+        reply('🚫 Failed to update menu media.')
     }
 }
 break
@@ -10073,20 +10081,44 @@ ${categoryText}
 │ ULTRA
 └❒`
 try { await ShadowNexus.sendMessage(m.chat, { react: { text: '⌛', key: m.key } }) } catch {}
+const menuButtons = [
+    { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 Pairing Site', url: global.pairingSite }) },
+    { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏓 Ping', id: `${prefix}ping` }) }
+]
 try {
-    // ONE message: menu image + full menu text + buttons together
-    await sendInteractiveMessage(ShadowNexus, m.chat, {
-        text: shadowmenuoh,
-        title: '🌑 SHADOW NEXUS ULTRA',
-        footer: '',
-        ...(shadowpic ? { image: { buffer: shadowpic } } : {}),
-        interactiveButtons: [
-            { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 Pairing Site', url: global.pairingSite }) },
-            { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏓 Ping', id: `${prefix}ping` }) }
-        ]
-    }, { quoted: m })
+    if (shadowmenuVideo) {
+        // ONE message: looping menu video (GIF) header + full menu text + buttons together
+        const media = await generateWAMessageContent(
+            { video: shadowmenuVideo, gifPlayback: true, caption: '' },
+            { upload: ShadowNexus.waUploadToServer }
+        )
+        const msg = generateWAMessageFromContent(m.chat, {
+            interactiveMessage: {
+                header: { title: '🌑 SHADOW NEXUS ULTRA', hasMediaAttachment: true, videoMessage: media.videoMessage },
+                body: { text: shadowmenuoh },
+                footer: { text: '' },
+                nativeFlowMessage: { buttons: menuButtons, messageParamsJson: '{}' }
+            }
+        }, { userJid: ShadowNexus.user.id, quoted: m })
+        await ShadowNexus.relayMessage(m.chat, msg.message, {
+            messageId: msg.key.id,
+            additionalNodes: [{ tag: 'biz', attrs: {}, content: [{ tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }] }] }]
+        })
+    } else {
+        await sendInteractiveMessage(ShadowNexus, m.chat, {
+            text: shadowmenuoh,
+            title: '🌑 SHADOW NEXUS ULTRA',
+            footer: '',
+            ...(shadowpic ? { image: { buffer: shadowpic } } : {}),
+            interactiveButtons: menuButtons
+        }, { quoted: m })
+    }
 } catch {
-    await ShadowNexus.sendMessage(m.chat, shadowpic ? { image: shadowpic, caption: shadowmenuoh } : { text: shadowmenuoh }, { quoted: m })
+    // Fallback: same video as looping GIF with the menu as caption
+    await ShadowNexus.sendMessage(m.chat,
+        shadowmenuVideo ? { video: shadowmenuVideo, gifPlayback: true, caption: shadowmenuoh }
+        : shadowpic ? { image: shadowpic, caption: shadowmenuoh }
+        : { text: shadowmenuoh }, { quoted: m })
 }
 }
 
