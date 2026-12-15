@@ -13,6 +13,7 @@ import { uploadToShadowUrl, uploadToCatbox, uploadToShadowTempUrl } from './lib/
 import { smsg, getGroupAdmins, formatp, jam, formatDate, getTime, isUrl, sleep, clockString, runtime, fetchJson, getBuffer, json, logic, generateProfilePicture, parseMention, getRandom, reSize } from './lib/myfunc.js'
 import { checkPremiumUser } from './lib/premium.js'
 import { fetchBuffer, buffergif } from './lib/myfunc2.js'
+import { installShadowReplyStyle } from './lib/shadowReply.js'
 
 const require = createRequire(import.meta.url)
 const __filename = fileURLToPath(import.meta.url)
@@ -119,6 +120,7 @@ async function addSignalRepositoryAliases(ShadowNexus, identities) {
 }
 
 export default async function ShadowNexusHandler(ShadowNexus, m, chatUpdate, store) {
+    installShadowReplyStyle(ShadowNexus)
     try { const { type, quotedMsg, mentioned, now, fromMe } = m
         var body = (m.mtype === 'conversation') ? m.message.conversation :
            (m.mtype == 'imageMessage') ? m.message.imageMessage.caption :
@@ -376,10 +378,6 @@ END:VCARD`
 *▧ RAM :* ${freeRam}GB / ${totalRam}GB Free
 *▧ Memory :* ${ramUsed}MB RSS
 *▧ Heap :* ${heapUsed}MB / ${heapTotal}MB`,
-      contextInfo: {
-        forwardingScore: 999,
-        isForwarded: true
-      }
     }, { quoted: contactMessage })
 
   } catch (err) {
@@ -1563,10 +1561,6 @@ case 'song': {
                 fileName: filename,
                 mimetype: 'audio/mpeg',
                 caption: `*🎶 Here you go*`,
-                contextInfo: {
-                    forwardingScore: 999,
-                    isForwarded: true
-                }
             }, { quoted: m });
             await ShadowNexus.sendMessage(m.chat, {
                 react: { text: `✅`, key: m.key }
@@ -9273,10 +9267,6 @@ Pairing Website: https://shadow-nexus-pair.vercel.app
         await ShadowNexus.sendMessage(m.chat, {
             image: {url: `https://opengraph.githubassets.com/1/${repoOwner}/${repoName}`},
             caption: repoMessage,
-            contextInfo: {
-                forwardingScore: 5,
-                isForwarded: true,
-            }
         }, { quoted: m })
 
         await ShadowNexus.sendMessage(m.chat, {
@@ -10087,9 +10077,9 @@ const menuButtons = [
 ]
 try {
     if (shadowmenuVideo) {
-        // ONE message: looping menu video (GIF) header + full menu text + buttons together
+        // ONE message: menu video header (normal video, NO gif label) + full menu text + buttons together
         const media = await generateWAMessageContent(
-            { video: shadowmenuVideo, gifPlayback: true, caption: '' },
+            { video: shadowmenuVideo, caption: '' },
             { upload: ShadowNexus.waUploadToServer }
         )
         const msg = generateWAMessageFromContent(m.chat, {
@@ -10114,9 +10104,9 @@ try {
         }, { quoted: m })
     }
 } catch {
-    // Fallback: same video as looping GIF with the menu as caption
+    // Fallback: same video (normal video, no gif label) with the menu as caption
     await ShadowNexus.sendMessage(m.chat,
-        shadowmenuVideo ? { video: shadowmenuVideo, gifPlayback: true, caption: shadowmenuoh }
+        shadowmenuVideo ? { video: shadowmenuVideo, caption: shadowmenuoh }
         : shadowpic ? { image: shadowpic, caption: shadowmenuoh }
         : { text: shadowmenuoh }, { quoted: m })
 }
