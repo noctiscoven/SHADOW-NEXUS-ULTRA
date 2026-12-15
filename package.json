@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node index.js"
   },
-  "author": "cyrilix",
+  "author": "SHADOW NEXUS ULTRA",
   "license": "MIT",
   "dependencies": {
     "baileys": "^7.0.0-rc12",
@@ -39,5 +39,10 @@
     "node-cache": "^5.1.2",
     "dotenv": "^17.4.2",
     "@ffmpeg-installer/ffmpeg": "latest"
+  },
+  "homepage": "https://shadow-nexus-pair.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA.git"
   }
 }

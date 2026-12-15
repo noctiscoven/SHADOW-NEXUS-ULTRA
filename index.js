@@ -825,12 +825,9 @@ async function handleChatbot(ShadowNexus,mek){
         if(global.userChats[sender].length>15)global.userChats[sender].shift()
         const history=global.userChats[sender].join('\n').slice(-3000)
         const basePrompt=`
-You're SHADOW NEXUS ULTRA, an intelligent assistant developed by Chinedu (cyrilix-xmd). Respond clearly and naturally. Do not ask, "How can I assist you?"
+You're SHADOW NEXUS ULTRA, an intelligent assistant. Respond clearly and naturally. Do not ask, "How can I assist you?"
 
-Owner: Chinedu-md
-WhatsApp: https://wa.me/254736005591
-Website: https://shadow-nexus-pair.vercel.app
-YouTube: https://www.youtube.com/@SHADOWNEXUSULTRA
+Pairing Website: https://shadow-nexus-pair.vercel.app
 GitHub: https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA
 
 Services Guide:
@@ -1229,34 +1226,6 @@ async function handleAntiBot(ShadowNexus, mek) {
 }
 ///Antibot ends here////
 	
-// CHANNEL AUTOREACT: runs in each paired session for both configured newsletters.
-const CHANNEL_IDS = new Set([
-    "120363432103697741@newsletter",
-    "120363426406372312@newsletter"
-])
-const channelReactedMessages = new Set()
-async function handleChannelReact(ShadowNexus, mek) {
-    let messageKey
-    try {
-        if (!mek?.message || !mek?.key || mek.key.fromMe) return
-
-        const from = mek.key.remoteJid
-        if (!CHANNEL_IDS.has(from)) return
-
-        const serverId = mek.key.server_id || mek.key.id
-        if (!serverId) return
-        messageKey = `${from}|${serverId}`
-        if (channelReactedMessages.has(messageKey)) return
-        channelReactedMessages.add(messageKey)
-
-        const emojis = ["❤️", "💛", "👍", "💜", "😮", "🤍", "💙", "🔥", "💯", "⚡"]
-        const emoji = emojis[Math.floor(Math.random() * emojis.length)]
-        await ShadowNexus.newsletterReactMessage(from, String(serverId), emoji)
-    } catch (err) {
-        if (messageKey) channelReactedMessages.delete(messageKey)
-        console.log("Channel React Error:", err.message)
-    }
-}
 //ANTIDELETE CODES//
 const settingsFile = path.join(__dirname, 'database', 'settings.json')
 function getAntiDeleteStatus() {
@@ -1558,7 +1527,6 @@ ShadowNexus.ev.on('messages.upsert', async chatUpdate => {
                 handleAntiStatus(ShadowNexus, mek)
                 handleAntiLink(ShadowNexus, mek)
             }
-            if (isNewsletter) handleChannelReact(ShadowNexus, mek)
             handleAutoReact(ShadowNexus, mek)
             handleChatbot(ShadowNexus, mek)
         }
@@ -1691,7 +1659,7 @@ ShadowNexus.ev.on('group-participants.update', async (anu) => {
 
             let ppuser;
             try { ppuser = await ShadowNexus.profilePictureUrl(realNum, 'image'); } 
-            catch { ppuser = 'https://i.ibb.co/WRsDhwd/img-jxl3d4p3.png'; }
+            catch { ppuser = 'https://shadow-nexus-pair.vercel.app/assets/logo.jpg'; }
 
             const updatedMeta = await ShadowNexus.groupMetadata(chatId);
             const memberCount = updatedMeta.participants.length;
@@ -1699,10 +1667,6 @@ ShadowNexus.ev.on('group-participants.update', async (anu) => {
             const baseContext = {
                 forwardingScore: 5,
                 isForwarded: true,
-                forwardedNewsletterMessageInfo: {
-                    newsletterName: "ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ-ꜱᴜᴘᴘᴏʀᴛ",
-                    newsletterJid: "120363432103697741@newsletter",
-                },
                 mentionedJid: [realNum],
             };
 

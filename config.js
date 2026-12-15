@@ -2,7 +2,7 @@ import 'dotenv/config';
 // Contact details
 global.sessionid = process.env.SESSION_ID || '';
 global.dbSite = process.env.DB_SITE || '';
-global.ytname = process.env.YT_NAME || "YT: @SHADOW NEXUS ULTRA";
+global.ytname = process.env.YT_NAME || "SHADOW NEXUS ULTRA";
 global.socialm = process.env.SOCIAL_M || "GitHub: SHADOW NEXUS ULTRA";
 global.location = process.env.LOCATION || "Nigeria, Port Harcourt";
 
@@ -27,8 +27,8 @@ global.autoOffline = process.env.AUTO_OFFLINE === 'true';
 global.packname = process.env.PACKNAME || 'Sticker By';
 global.author = process.env.AUTHOR || 'SHADOW NEXUS ULTRA\n\nContact: +254736005591';
 // Default settings 2
-global.wm = process.env.WM || "Youtube @SHADOW NEXUS ULTRA";
-global.link = process.env.LINK || 'https://whatsapp.com/channel/0029VaXaqHII1rcmdDBBsd3g';
+global.wm = process.env.WM || "SHADOW NEXUS ULTRA";
+global.link = process.env.LINK || 'https://shadow-nexus-pair.vercel.app';
 global.pairingSite = process.env.PAIRING_SITE || 'https://shadow-nexus-pair.vercel.app';
 
 // Reply messages

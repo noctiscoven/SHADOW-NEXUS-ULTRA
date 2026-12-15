@@ -357,12 +357,7 @@ END:VCARD`
 *▧ Heap :* ${heapUsed}MB / ${heapTotal}MB`,
       contextInfo: {
         forwardingScore: 999,
-        isForwarded: true,
-        forwardedNewsletterMessageInfo: {
-          newsletterJid: "120363432103697741@newsletter",
-          newsletterName: `ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`,
-          serverMessageId: 1
-        }
+        isForwarded: true
       }
     }, { quoted: contactMessage })
 
@@ -1066,7 +1061,7 @@ break
 case 'truth': {
   try {
     const apiUrl = 'https://apis.davidcyriltech.my.id/truth';
-    const imagePath = 'https://i.ibb.co/gLNc5SGK/ce5871f200bb421678c982f5af52d7fd.jpg'; // 
+    const imagePath = 'https://shadow-nexus-pair.vercel.app/assets/logo.jpg'; // 
     const userTag = `@${m.sender.split('@')[0]}`;
 
 
@@ -4945,15 +4940,15 @@ Purchase hosting coins at *affordable prices*.
                     {
                         name: 'cta_url',
                         buttonParamsJson: JSON.stringify({
-                            display_text: 'Open Link',
-                            url: "https://wa.me/message/HIA4EOURLFE4K1"
+                            display_text: 'Open Pairing Site',
+                            url: "https://shadow-nexus-pair.vercel.app"
                         })
                     },
                     {
                         name: 'cta_copy',
                         buttonParamsJson: JSON.stringify({
-                            display_text: 'Copy Link',
-                            copy_code: "https://wa.me/message/HIA4EOURLFE4K1"
+                            display_text: 'Copy Pairing Link',
+                            copy_code: "https://shadow-nexus-pair.vercel.app"
                         })
                     },
                     {
@@ -8692,8 +8687,8 @@ break
                                 showAdAttribution: true,
                                 title: 'Broadcast By SHADOW NEXUS ULTRA',
                                 body: `Sent ${i.length} Group`,
-                                thumbnailUrl: 'https://graph.org/file/3e81c19e2e4424a41eca2.jpg',
-                                sourceUrl: global.link,
+                                thumbnailUrl: 'https://shadow-nexus-pair.vercel.app/assets/banner.jpg',
+                                sourceUrl: global.pairingSite,
                                 mediaType: 1,
                                 renderLargerThumbnail: true
                             }
@@ -9189,7 +9184,7 @@ case 'repo': {
     })
 
     try {
-        const repoOwner = "ShadowNexus"
+        const repoOwner = "noctiscoven"
         const repoName = "SHADOW-NEXUS-ULTRA"
         const apiUrl = `https://api.github.com/repos/${repoOwner}/${repoName}`
 
@@ -9203,7 +9198,7 @@ ${repo.description || "No description provided"}.
 - *Stars:* ${repo.stargazers_count}
 - *Forks:* ${repo.forks_count}
 
-Community: https://shadow-nexus-pair.vercel.app
+Pairing Website: https://shadow-nexus-pair.vercel.app
 
 *Repository:* ${repo.html_url}`
 
@@ -9213,10 +9208,6 @@ Community: https://shadow-nexus-pair.vercel.app
             contextInfo: {
                 forwardingScore: 5,
                 isForwarded: true,
-                forwardedNewsletterMessageInfo: {
-                    newsletterName: "ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ-ꜱᴜᴘᴘᴏʀᴛ",
-                    newsletterJid: "120363432103697741@newsletter"
-                }
             }
         }, { quoted: m })
 
@@ -9237,8 +9228,8 @@ Community: https://shadow-nexus-pair.vercel.app
 ⭐ Fork & Star:
 https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/fork
 
-🎥 YouTube:
-https://www.youtube.com/@SHADOWNEXUSULTRA`
+🔗 Pairing Website:
+https://shadow-nexus-pair.vercel.app`
         }, { quoted: m })
     }
 }

@@ -1,123 +1,70 @@
-```
-DON'T FORGET TO FORK 🍴 & STAR 🌟 OUR REPO🫠
-```
----
-
 <p align="center"><img src="assets/banner.jpg" alt="SHADOW NEXUS ULTRA" width="100%"></p>
 
+# 🌑 SHADOW NEXUS ULTRA
+
 > **CURRENT BOT VERSION ➜ `1.1.1 ⚡`**
+
+Multi-device WhatsApp bot.
+
+- 🔗 **Pairing Website:** https://shadow-nexus-pair.vercel.app
+- 🐙 **Bot Repo:** https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA
+
 ---
 
-<a href="https://git.io/typing-svg">
-  <img src="https://readme-typing-svg.demolab.com?font=Black+Ops+One&size=50&pause=1000&color=1BAFBAFF&center=true&width=1200&height=100&lines=HEY%20DEAR%20WELCOME;TOO%20SHADOW%20NEXUS%20ULTRA%20BOT%20REPO;MULTI%20DEVICE%20WHATSAPP%20BOT;CREATED%20BY%20SHADOW%20NEXUS%20ULTRA" alt="Typing SVG" />
-</a>
-
-
-<p align="center">
-  <a href="https://chat.whatsapp.com/E8STWOsLagiLgzAkhhliyQ">
-    <img alt=Support weight="10" src="https://i.ibb.co/2YMygjV5/img-5iovezeh.jpg"> 
-    </p>
-<p align="center"> 
-    </p>
-<p align="center">
-  <a aria-label="Join our chats" href="https://chat.whatsapp.com/E8STWOsLagiLgzAkhhliyQ" target="_blank">
-    <img alt="whatsapp" src="https://img.shields.io/badge/Join Group chat-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" />
-    <a align="center">
-  <a aria-label="Follow Channel" href="https://whatsapp.com/channel/0029VaXaqHII1rcmdDBBsd3g" target="_blank">
-    <img alt="whatsapp" src="https://img.shields.io/badge/Follow Channel-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" />
-</a>
-</p>  
-   
- ---
 ## FIRST FORK THE REPOSITORY
-` CLICK THE FORK BUTTON BELOW `
 
-<a href="https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/fork"><img title="SHADOW NEXUS ULTRA" src="https://img.shields.io/badge/FORK-BOT%20REPO-h?color=indigo&style=for-the-badge&logo=stackshare"></a>
-  
-## GET SESSION ID BELOW
-> **FROM PAIRING WEB**
+👉 https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/fork
 
-<a href='https://shadow-nexus-pair.vercel.app' target="_blank">
-  <img alt='Pairing Code' src='https://img.shields.io/badge/Get%20Pairing%20Code-orange?style=for-the-badge&logo=opencv&logoColor=black'/>
-</a>
-<br> 
+## GET SESSION ID
 
+Pair your number on the pairing website:
 
-## DEPLOYMENT METHODS
-- Add your session ID to SESSION_ID in the .env or config.js file.
-- Edit the .env file according to your preferences.
+👉 https://shadow-nexus-pair.vercel.app
 
----
+Enter your number, enter the code in WhatsApp **Linked Devices**, and your
+SESSION_ID will be delivered to your **private chat only**.
 
-## FOR PANEL DEPLOYMENT
-- Click on **[DOWNLOAD](https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/archive/refs/heads/main.zip)** to get zip file🗃.
-- Create a server on your panel
-- Upload zip file 🗃️
-- Unzip it and others
-- Start server
----
+## DEPLOYMENT
 
-## OTHER DEPLOYMENT PLATFORMS
-- **Deploy on [Bot-Hosting.Net](https://bot-hosting.net/)** ***Free***
-- **Deploy on [Render](https://render.com)** ***Free***
-- **Deploy on [Katabump](https://dashboard.katabump.com/auth/login)** ***Free***
-- **Deploy on [Optiklink](https://optiklink.com/)** ***Free***
-- **Deploy on [Heroku](https://dashboard.heroku.com/new?template=https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA)** ***Paid***
-- **Deploy on [ShadowNexus-Host](https://shadow-nexus-pair.vercel.app)** ***Paid***
-- **Deploy on [Prince-Host](https://host.princetechn.com/deploy-bot/SHADOW-NEXUS-ULTRA)** ***Paid***
----
+- Add your SESSION_ID to `SESSION_ID` in the `.env` file.
+- Edit the `.env` file according to your preferences.
+- Start the bot:
 
-## FOR TERMUX/SSH/UBUNTU
+```bash
+npm install
+npm start
 ```
-Before inputting these commands in termux... You have to extract the bot file in your internal storage. (Downloads folder)
 
+### Panel deployment
+
+- Download the zip: https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/archive/refs/heads/main.zip
+- Create a server on your panel
+- Upload and unzip the file
+- Set `SESSION_ID` in `.env`
+- Start the server
+
+### Termux / SSH / Ubuntu
+
+```bash
 apt update && apt upgrade
-pkg update && pkg upgrade
-pkg install bash
-pkg install git -y
-pkg install nodejs -y 
-pkg install ffmpeg -y 
-pkg install wget
-pkg install imagemagick -y
-pkg install yarn
+pkg install git nodejs ffmpeg -y
 termux-setup-storage
 cd /storage/emulated/0/Download/SHADOW-NEXUS-ULTRA-main
-yarn install
+npm install
 npm start
 ```
+
+### 24/7 with PM2
+
+```bash
+npm i -g pm2
+pm2 start index.js
+pm2 save
+pm2 logs
+```
+
 ---
 
-## FOR STARTING TERMUX AGAIN
-```
-cd /storage/emulated/0/Download/SHADOW-NEXUS-ULTRA-main
-npm start
-```
----
-
-## FOR 24/7 ACTIVATION TERMUX/SSH/UBUNTU
-```
-bash
-npm i -g pm2 && pm2 start index.js && pm2 save && pm2 logs
-Paste this after the installation
-```
----
-
-<p align="left">  
-  <!-- Website -->
-  <a href="https://shadow-nexus-pair.vercel.app" target="_blank" aria-label="SHADOW NEXUS ULTRA Website">  
-    <img alt="SHADOW NEXUS ULTRA Website" src="https://img.shields.io/badge/SHADOW NEXUS ULTRA WEB-25D366?style=for-the-badge&logo=internetexplorer&logoColor=white" />  
-  </a>  
-
-  <!-- Other Repo -->
-  <a href="https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA" target="_blank" aria-label="Other Repo">  
-    <img alt="Other Repo" src="https://img.shields.io/badge/OTHER REPO-0E1241?style=for-the-badge&logo=github&logoColor=white" />  
-  </a>  
-
-  <!-- YouTube -->
-  <a href="https://www.youtube.com/@SHADOWNEXUSULTRA" target="_blank" aria-label="Subscribe on YouTube">  
-    <img alt="YouTube Channel" src="https://img.shields.io/badge/Subscribe-FF0000?style=for-the-badge&logo=youtube&logoColor=white" />  
-  </a>  
-</p>
-
- --- 
-- Star ⭐ repo if you like this bot.
+- 🔗 Pairing Website: https://shadow-nexus-pair.vercel.app
+- 🐙 Bot Repo: https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA
+- ⭐ Star the repo if you like this bot.
