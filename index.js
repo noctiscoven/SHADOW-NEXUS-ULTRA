@@ -1686,7 +1686,7 @@ ShadowNexus.ev.on('group-participants.update', async (anu) => {
 
             let ppuser;
             try { ppuser = await ShadowNexus.profilePictureUrl(realNum, 'image'); } 
-            catch { ppuser = 'https://shadow-nexus-pair.vercel.app/assets/logo.jpg'; }
+            catch { ppuser = 'https://shadow-nexus-pair.vercel.app/assets/shadow-swing-poster.jpg'; }
 
             const updatedMeta = await ShadowNexus.groupMetadata(chatId);
             const memberCount = updatedMeta.participants.length;
