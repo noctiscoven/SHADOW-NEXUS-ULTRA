@@ -1,50 +1,1881 @@
-"use strict";
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import makeWASocket, {
+    DisconnectReason,
+    downloadContentFromMessage,
+    downloadMediaMessage,
+    extractMessageContent,
+    fetchLatestBaileysVersion,
+    jidDecode,
+    makeCacheableSignalKeyStore,
+    WAMessageStubType,
+    useMultiFileAuthState
+} from 'baileys';
+import './config.js';
+import { imageToWebp, videoToWebp, writeExifImg, writeExifVid } from './lib/exif.js';
+import { smsg, isUrl, getBuffer, reSize } from './lib/myfunc.js';
+import setupConsoleFilters from './lib/filter.js';
+import { trackMessage as trackLevelXp } from './lib/levels.js';
 
-// Encrypted SHADOW-NEXUS-ULTRA runtime
-const _c = require("crypto");
-const _z = require("zlib");
+const require = createRequire(import.meta.url);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-const _m = Buffer.from([201,92,168,19,172,89,163,14,180,67,126,73,100,113,196,12,238,127,234,152,159,254,88,79,220,142,55,21,2,155,214,112]);
-const _x = Buffer.from([225,54,177,30,114,88,237,14,157,31,73,44,228,238,36,184,94,19,188,136,16,82,118,201,117,64,94,255,105,53,28,26]);
+if (process.argv[2] !== "--child") {
+    let childProcess;
+    let shuttingDown = false;
+    
+    function launch() {
+        childProcess = spawn(process.execPath, [__filename, "--child"], {
+            stdio: ["inherit", "inherit", "inherit", "ipc"]
+        });
+        
+        childProcess.on("message", (msg) => {
+            if (msg === "reset") {
+                childProcess.kill();
+                launch();
+            }
+        });
+        
+        childProcess.on("exit", (code) => {
+            if (shuttingDown) process.exit(code ?? 0);
+            if (code === 0 || code === 1) launch();
+        });
+    }
 
-const _k = Buffer.alloc(32);
-for (let i = 0; i < 32; i++) {
-    _k[i] = _m[i] ^ _x[i];
+    const shutdown = (signal) => {
+        shuttingDown = true;
+        if (childProcess) childProcess.kill(signal);
+        else process.exit(0);
+        setTimeout(() => process.exit(0), 12000).unref();
+    };
+
+    process.once("SIGINT", () => shutdown("SIGINT"));
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    launch();
+} else {
+const { default: EliteProHandlerModule } = await import('./ElitePro.js');
+const BOT_ID = 'shadow-nexus-ultra'
+const SETTINGS_FILE = path.join(__dirname, 'database', 'settings.json')
+const OWNER_FILE = path.join(__dirname, 'database', 'owner.json')
+let savedSettings = {}
+try {
+    savedSettings = JSON.parse(fs.readFileSync('./database/settings.json', 'utf8'))
+    for (const key of ['prefix', 'autoviewstatus', 'autolikestatus', 'autolikestatusEmoji', 'autoread', 'autoTyping', 'autoRecording', 'autorecordtype', 'autobio', 'autoreact']) {
+        if (savedSettings[key] !== undefined) global[key] = savedSettings[key]
+    }
+} catch {}
+global.botMode = savedSettings.mode || 'private'
+let userChatCleanupInterval
+let sessionCleanupInterval
+
+function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-const _iv = Buffer.from([59,250,234,219,31,17,76,201,205,156,77,197]);
-const _t = Buffer.from([175,241,110,106,78,245,103,216,223,140,47,78,209,230,234,44]);
-const _d = Buffer.from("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", "base64");
+function applyBotSettings(settings) {
+    if (!isPlainObject(settings)) return
+    for (const key of ['prefix', 'autoviewstatus', 'autolikestatus', 'autolikestatusEmoji', 'autoread', 'autoTyping', 'autoRecording', 'autorecordtype', 'autobio', 'autoreact']) {
+        if (settings[key] !== undefined) global[key] = settings[key]
+    }
+    if (settings.mode !== undefined) global.botMode = settings.mode
+}
 
-const _g = _c.createDecipheriv("aes-256-gcm", _k, _iv);
-_g.setAuthTag(_t);
+function readJson(file, fallback) {
+    try { return JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return fallback }
+}
 
-const _s = _z.inflateSync(
-    Buffer.concat([_g.update(_d), _g.final()])
-).toString("utf8");
+function getDatabaseIdentity(jid) {
+    return String(jid || '').replace(/:\d+(?=@)/, '').replace(/\D/g, '')
+}
+
+function settingsApiUrl(pathname) {
+    const base = String(global.dbSite || '').trim().replace(/\/+$/, '')
+    return base ? `${base}${pathname}` : ''
+}
+
+let remoteSettingsRestored = false
+let remoteSettingsNumber = ''
+let remoteBackupInFlight = null
+
+global.backupBotData = async () => {
+    if (!remoteSettingsNumber || !global.dbSite) return false
+    if (remoteBackupInFlight) return remoteBackupInFlight
+
+    const url = settingsApiUrl(`/api/botsettings/${encodeURIComponent(remoteSettingsNumber)}/${BOT_ID}`)
+    const payload = {
+        settings: {
+            botSettings: readJson(SETTINGS_FILE, {}),
+            owners: readJson(OWNER_FILE, [])
+        }
+    }
+    remoteBackupInFlight = axios.put(url, payload, { timeout: 10000 })
+        .then(() => true)
+        .catch((err) => {
+            console.warn(`Settings backup failed: ${err.message}`)
+            return false
+        })
+        .finally(() => { remoteBackupInFlight = null })
+    return remoteBackupInFlight
+}
+
+function watchBackupFile(file) {
+    fs.watchFile(file, { interval: 1000 }, (current, previous) => {
+        if (current.mtimeMs !== previous.mtimeMs) void global.backupBotData?.()
+    })
+}
+
+watchBackupFile(SETTINGS_FILE)
+watchBackupFile(OWNER_FILE)
+
+async function restoreBotData(jid) {
+    if (remoteSettingsRestored) return
+    if (!global.dbSite) {
+        remoteSettingsRestored = true
+        return
+    }
+    const number = getDatabaseIdentity(jid)
+    if (!number) return
+    remoteSettingsNumber = number
+
+    try {
+        const url = settingsApiUrl(`/api/botsettings/${encodeURIComponent(number)}/${BOT_ID}`)
+        const { data } = await axios.get(url, { timeout: 10000 })
+        const backup = data?.settings
+        if (!isPlainObject(backup?.botSettings) || !Array.isArray(backup?.owners)) {
+            throw new Error('Remote backup has an invalid format')
+        }
+
+        fs.writeFileSync(SETTINGS_FILE, JSON.stringify(backup.botSettings, null, 2))
+        fs.writeFileSync(OWNER_FILE, JSON.stringify(backup.owners, null, 2))
+        savedSettings = backup.botSettings
+        applyBotSettings(backup.botSettings)
+        remoteSettingsRestored = true
+        EliteProHandler = EliteProHandlerModule
+        console.log('Settings backup restored')
+    } catch (err) {
+        if (err.response?.status !== 404) console.warn(`Settings restore failed: ${err.message}`)
+        remoteSettingsRestored = true
+        await global.backupBotData()
+    }
+}
+
+async function backupBeforeShutdown() {
+    await global.backupBotData?.()
+    process.exit(0)
+}
+
+process.once('SIGINT', backupBeforeShutdown)
+process.once('SIGTERM', backupBeforeShutdown)
+
+function parseSessionId(sessionId) {
+    const value = String(sessionId || '').trim()
+    const base64Value = value
+        .replace(/^data:application\/json;base64,/i, '')
+        .replace(/^base64:/i, '')
+    const candidates = [value]
+
+    if (base64Value !== value || /^[A-Za-z0-9+/_=-]+$/.test(base64Value)) {
+        candidates.push(Buffer.from(base64Value, 'base64').toString('utf8'))
+    }
+
+    for (const candidate of candidates) {
+        try {
+            const parsed = JSON.parse(candidate)
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
+        } catch {}
+    }
+
+    throw new Error('SESSION_ID must contain credentials JSON or Base64-encoded credentials JSON')
+}
+
+if (!fs.existsSync(__dirname + '/session/creds.json') && global.sessionid) {
+    try {
+        const sessionData = parseSessionId(global.sessionid);
+        fs.mkdirSync(__dirname + '/session', { recursive: true });
+        fs.writeFileSync(__dirname + '/session/creds.json', JSON.stringify(sessionData, null, 2));
+    } catch (err) {
+    }
+}
+const pino = require('pino')
+const mediaDownloadLogger = pino({ level: 'silent' })
+const chalk = require('chalk')
+const FileType = require('file-type')
+const axios = require('axios')
+const PhoneNumber = require('awesome-phonenumber')
+const NodeCache = require("node-cache")
+const Pino = require("pino")
+const readline = require("readline")
+let EliteProHandler = EliteProHandlerModule
+setupConsoleFilters()
+const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 3000);
+const INDEX_PATH = path.join(__dirname, 'lib', 'index.html');
+const healthServer = http.createServer((req, res) => {
+    fs.readFile(INDEX_PATH, (err, data) => {
+        if (err) {
+            res.writeHead(404);
+            return res.end('Not found');
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(data);
+    });
+});
+healthServer.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+        console.warn(`[HTTP] Port ${PORT} is already in use. Set PORT or SERVER_PORT to the port assigned by your host.`);
+        return;
+    }
+    console.error('[HTTP] Health page server error:', err.message);
+});
+healthServer.listen(PORT, '0.0.0.0');
+
+const lidToPnCache = new NodeCache({
+    stdTTL: 24 * 60 * 60,
+    useClones: false,
+    checkperiod: 300
+})
+let lidResolverSocket
+
+function normalizeJid(jid) {
+    if (!jid) return ''
+    return String(jid).trim().replace(/:\d+(?=@)/, '')
+}
+
+function normalizePnJid(jid) {
+    const value = normalizeJid(jid)
+    if (!value) return ''
+    if (value.endsWith('@s.whatsapp.net') || value.endsWith('@hosted')) return value
+    if (/^\d+$/.test(value)) return `${value}@s.whatsapp.net`
+    return ''
+}
+
+function normalizeLidJid(jid) {
+    const value = normalizeJid(jid)
+    return value.endsWith('@lid') || value.endsWith('@hosted.lid') ? value : ''
+}
+
+function storeLidMapping(lid, pn) {
+    const lidJid = normalizeLidJid(lid) || normalizeLidJid(pn)
+    const pnJid = normalizePnJid(lid) || normalizePnJid(pn)
+    if (lidJid && pnJid) lidToPnCache.set(lidJid, pnJid)
+}
+
+function getMappedPn(lid) {
+    const lidJid = normalizeLidJid(lid)
+    return lidJid ? lidToPnCache.get(lidJid) : undefined
+}
+
+function updateLidMappingsFromMessage(msg) {
+    const key = msg?.key || {}
+    storeLidMapping(key.senderLid, key.senderPn)
+    storeLidMapping(key.participantLid, key.participantPn)
+    storeLidMapping(key.participant, key.participantAlt)
+    storeLidMapping(key.remoteJid, key.remoteJidAlt)
+    storeLidMapping(key.remoteJid, key.senderPn)
+    storeLidMapping(msg?.senderLid, msg?.senderPn)
+    storeLidMapping(msg?.participantLid, msg?.participantPn)
+}
+
+function updateLidMappingsFromMetadata(metadata) {
+    for (const participant of metadata?.participants || []) {
+        const lid = participant?.lid || (participant?.id?.endsWith('@lid') ? participant.id : '')
+        const pn = participant?.phoneNumber || participant?.pn || participant?.jid ||
+            (participant?.id?.endsWith('@s.whatsapp.net') ? participant.id : '')
+        storeLidMapping(lid, pn)
+    }
+}
+
+const MAX_STORED_MESSAGES = 10000
+const store = {
+    messageIndex: new Map(),
+    messageJidIndex: new Map(),
+    contacts: {},
+    chats: {},
+    groupMetadata: async (jid) => {
+        return {}
+    },
+    bind: function(ev) {
+        ev.on('messages.upsert', ({ messages }) => {
+            for (const msg of messages || []) {
+                // Baileys may emit a revoke under the deleted message's key. Never let
+                // that protocol notice replace the original payload in the memory cache.
+                if (msg?.message?.protocolMessage?.type === 0 ||
+                    msg?.messageStubType === WAMessageStubType.REVOKE) continue
+                const jid = normalizeJid(msg?.key?.remoteJid)
+                const id = msg?.key?.id
+                if (!jid || !id) continue
+                updateLidMappingsFromMessage(msg)
+                const cacheKey = `${jid}:${id}`
+                this.messageJidIndex.delete(cacheKey)
+                this.messageJidIndex.set(cacheKey, msg)
+                this.messageIndex.delete(id)
+                this.messageIndex.set(id, msg)
+                while (this.messageJidIndex.size > MAX_STORED_MESSAGES) {
+                    const oldestKey = this.messageJidIndex.keys().next().value
+                    const oldestMessage = this.messageJidIndex.get(oldestKey)
+                    this.messageJidIndex.delete(oldestKey)
+                    if (oldestMessage?.key?.id && this.messageIndex.get(oldestMessage.key.id) === oldestMessage) {
+                        this.messageIndex.delete(oldestMessage.key.id)
+                    }
+                }
+            }
+        })
+        ev.on('contacts.update', (contacts) => {
+            for (const contact of contacts || []) {
+                if (contact.id) {
+                    this.contacts[normalizeJid(contact.id)] = contact
+                }
+            }
+        })
+        ev.on('chats.set', (chats) => {
+            this.chats = chats
+        })
+    },
+    loadMessage: async function(jid, id) {
+        const normalizedJid = normalizeJid(jid)
+        if (!normalizedJid || !id) return null
+        const exact = this.messageJidIndex.get(`${normalizedJid}:${id}`)
+        if (exact) return exact
+        let mappedPn = getMappedPn(normalizedJid)
+        if (!mappedPn && normalizeLidJid(normalizedJid)) {
+            try {
+                mappedPn = await lidResolverSocket?.signalRepository?.lidMapping?.getPNForLID?.(normalizedJid)
+                if (mappedPn) {
+                    storeLidMapping(normalizedJid, mappedPn)
+                }
+            } catch {}
+        }
+        if (mappedPn) {
+            const mapped = this.messageJidIndex.get(`${mappedPn}:${id}`)
+            if (mapped) return mapped
+        }
+        const message = this.messageIndex.get(id)
+        if (message) {
+            const messageJid = normalizeJid(message?.key?.remoteJid)
+            if (messageJid === normalizedJid || (mappedPn && messageJid === mappedPn)) return message
+            const messagePn = normalizePnJid(message?.key?.senderPn || message?.key?.participantPn)
+            const requestedPn = normalizePnJid(normalizedJid)
+            if (requestedPn && messagePn && requestedPn === messagePn) return message
+
+            // Baileys can emit the revoke key with the deleting device's LID/chat
+            // perspective. Message IDs are generated uniquely; accept an ID-only
+            // match only if it appears once in our bounded cache.
+            let duplicateId = false
+            for (const candidate of this.messageJidIndex.values()) {
+                if (candidate !== message && candidate?.key?.id === id) {
+                    duplicateId = true
+                    break
+                }
+            }
+            if (!duplicateId) return message
+
+        }
+        return null
+    }
+}
+let owner = readJson(OWNER_FILE, [])
+
+const useMobile = process.argv.includes("--mobile")
+const hasInteractiveTerminal = Boolean(process.stdin.isTTY && process.stdout.isTTY)
+const pairingCode = process.argv.includes("--pairing-code") || hasInteractiveTerminal
+
+let rl
+const question = (text) => {
+   if (!hasInteractiveTerminal) {
+      return Promise.reject(new Error('Interactive terminal input is unavailable'))
+   }
+   if (!rl || rl.closed) rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+   return new Promise((resolve) => rl.question(text, resolve))
+}
+
+async function promptForPairingNumber() {
+   while (true) {
+      const phoneNumber = (await question(chalk.green('Enter your number below Eg, 234xxxxxxxxxx\n'))).replace(/[^0-9]/g, '')
+      if (process.stdout.isTTY) process.stdout.write('\x1b[1A\x1b[2K\r')
+      if (/^[1-9]\d{6,14}$/.test(phoneNumber)) return phoneNumber
+      console.log(chalk.red('Enter a valid number with country code. Eg, 234xxxxxxxxxx'))
+   }
+}
+
+async function startEliteProTech() {
+let { version, isLatest } = await fetchLatestBaileysVersion()
+const {  state, saveCreds } =await useMultiFileAuthState(`./session`)
+   if (!state.creds.registered && state.creds.pairingCode) {
+      delete state.creds.pairingCode
+      delete state.creds.me
+      await saveCreds()
+   }
+   if (!state.creds.registered && !hasInteractiveTerminal) {
+      console.error('No session detected. Add SESSION_ID to your .env variables or config.js, then restart the bot.')
+      return
+   }
+   const needsPairing = pairingCode && !state.creds.registered
+   let pairingPhoneNumber = null
+   let pairingCodeRequested = false
+   let awaitingNumber = false
+   let reconnecting = false
+    const msgRetryCounterCache = new NodeCache()
+    const groupMetadataCache = new NodeCache({ stdTTL: 5 * 60, useClones: false })
+    const handledMessages = new Map()
+const MESSAGE_DEDUPE_TTL = 30 * 60 * 1000
+const MESSAGE_DEDUPE_MAX = 20000
+
+function getMessageDedupeKey(key) {
+    if (!key?.id) return ''
+    return `${normalizeJid(key.remoteJid)}:${key.id}`
+}
+
+function getDisconnectStatus(lastDisconnect) {
+    try {
+        const error = lastDisconnect?.error
+        const statusCode = error?.output?.statusCode ??
+            error?.statusCode ??
+            error?.data?.statusCode ??
+            error?.data?.output?.statusCode ??
+            error?.cause?.output?.statusCode ??
+            error?.cause?.statusCode ??
+            error?.cause?.data?.statusCode
+        return Number(statusCode) || 0
+    } catch {
+        return 0
+    }
+}
+
+function hasProcessedMessage(key) {
+    const dedupeKey = getMessageDedupeKey(key)
+    if (!dedupeKey) return false
+    const now = Date.now()
+    const timestamp = handledMessages.get(dedupeKey)
+    if (!timestamp) return false
+    if (now - timestamp > MESSAGE_DEDUPE_TTL) {
+        handledMessages.delete(dedupeKey)
+        return false
+    }
+    return true
+}
+
+function markMessageProcessed(key) {
+    const dedupeKey = getMessageDedupeKey(key)
+    if (!dedupeKey) return
+    handledMessages.set(dedupeKey, Date.now())
+    if (handledMessages.size <= MESSAGE_DEDUPE_MAX) return
+    const oldest = handledMessages.keys().next().value
+    if (oldest) handledMessages.delete(oldest)
+}
+
+    const BOT_START_TIME = Date.now()
+    const EliteProTech = makeWASocket({
+        version,
+        logger: pino({ level: 'silent' }),
+        browser: [ "Ubuntu", "Chrome", "20.0.04" ],
+        auth: {
+        creds: state.creds,
+        keys: makeCacheableSignalKeyStore(state.keys, Pino({ level: "fatal" }).child({ level: "fatal" })),
+      },
+	  fireInitQueries: false,
+      markOnlineOnConnect: false, 
+      generateHighQualityLinkPreview: true, 
+      syncFullHistory: false,
+	  shouldSyncHistoryMessage: () => false,
+      getMessage: async (key) => {
+        try {
+            const msg = await store.loadMessage(key?.remoteJid, key?.id)
+            return msg?.message || undefined
+        } catch {
+            return undefined
+        }
+      },
+      msgRetryCounterCache,
+      cachedGroupMetadata: async (jid) => groupMetadataCache.get(jid),
+      defaultQueryTimeoutMs: undefined,
+   })
+   lidResolverSocket = EliteProTech
+   const _rawGroupMetadata = EliteProTech.groupMetadata.bind(EliteProTech)
+   EliteProTech.groupMetadata = async (jid) => {
+       const cached = groupMetadataCache.get(jid)
+       if (cached) return cached
+       try {
+           const fresh = await _rawGroupMetadata(jid)
+           if (fresh) {
+                updateLidMappingsFromMetadata(fresh)
+                groupMetadataCache.set(jid, fresh)
+            }
+           return fresh
+       } catch (err) {
+           return {}
+       }
+   }
+   EliteProTech.ev.on('groups.update', (updates) => {
+       for (const update of updates) {
+           if (update?.id) {
+               groupMetadataCache.del(update.id)
+           }
+       }
+   })
+   EliteProTech.ev.on('group-participants.update', ({ id }) => {
+       if (id) groupMetadataCache.del(id)
+   })
+   EliteProTech.ev.on('lid-mapping.update', ({ lid, pn }) => {
+       storeLidMapping(lid, pn)
+   })
+
+   store.bind(EliteProTech.ev)
+
+   if (needsPairing) {
+      if (useMobile) throw new Error('Cannot use pairing code with mobile api')
+      awaitingNumber = true
+      try {
+         pairingPhoneNumber = await promptForPairingNumber()
+         pairingCodeRequested = true
+         console.log(chalk.green(`Requesting code for: ${pairingPhoneNumber}`))
+         setTimeout(async () => {
+            try {
+               const code = await EliteProTech.requestPairingCode(pairingPhoneNumber)
+               console.log(chalk.yellow(`Your Pairing Code: ${code?.match(/.{1,4}/g)?.join("-") || code}`))
+            } catch (err) {
+               pairingCodeRequested = false
+               if (!reconnecting) console.log(chalk.red('Unable to request a pairing code. Waiting to reconnect...'))
+            }
+         }, 3000)
+      } catch (err) {
+         if (!reconnecting) console.log(chalk.red('Unable to read the pairing number. Waiting to reconnect...'))
+      } finally {
+         awaitingNumber = false
+      }
+   }
+//AUTO STATUS WATCHER//
+async function resolveStatusTarget(EliteProTech, mek) {
+    const key = mek?.key || {}
+    const candidates = [
+        key.participantPn,
+        mek?.participantPn,
+        key.participantAlt,
+        key.remoteJidAlt,
+        key.participant,
+        mek?.participant,
+        mek?.sender
+    ].filter(Boolean).map(jid => EliteProTech.decodeJid?.(jid) || jid)
+
+    for (const jid of candidates) {
+        const phoneJid = normalizePnJid(jid)
+        if (phoneJid) return phoneJid
+    }
+
+    for (const jid of candidates) {
+        const lidJid = normalizeLidJid(jid)
+        if (!lidJid) continue
+        let phoneJid = getMappedPn(lidJid)
+        if (!phoneJid) {
+            try {
+                phoneJid = await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(lidJid)
+            } catch {}
+        }
+        phoneJid = normalizePnJid(phoneJid)
+        if (phoneJid) {
+            storeLidMapping(lidJid, phoneJid)
+            return phoneJid
+        }
+    }
+
+    return null
+}
+
+async function handleStatusWatcher(EliteProTech, mek) {
+    try {
+        if (!mek?.message || !mek?.key || mek.key.fromMe) return
+        if (mek.key.remoteJid !== 'status@broadcast') return
+        if (!global.autoviewstatus && !global.autolikestatus) return
+
+        const msg = mek.message
+
+        if (msg?.reactionMessage) return
+        if (msg?.protocolMessage) return
+
+        const msgId = mek.key.id
 
 
-const chalk = require("chalk");
+        const participantJid = await resolveStatusTarget(EliteProTech, mek)
+        if (!participantJid) return
+        const ownPn = normalizePnJid(state.creds.me?.id || EliteProTech.user?.id)
+        if (ownPn && participantJid === ownPn) return
 
-console.log(`
-${chalk.red.bold("▓▒░  SHADOW-NEXUS-ULTRA  ░▒▓")}
+        const statusKey = {
+            ...mek.key,
+            remoteJid: 'status@broadcast',
+            id: msgId,
+            fromMe: false,
+            participant: mek.key.participant || participantJid
+        }
 
-${chalk.red.bold("███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗    ██╗")}
-${chalk.red.bold("██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║    ██║")}
-${chalk.red.bold("███████╗███████║███████║██║  ██║██║   ██║██║ █╗ ██║")}
-${chalk.red.bold("╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║███╗██║")}
-${chalk.red.bold("███████║██║  ██║██║  ██║██████╔╝╚██████╔╝╚███╔███╔╝")}
-${chalk.red.bold("╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝  ╚══╝╚══╝")}
+        if (global.autoviewstatus) {
+            try {
+                await EliteProTech.readMessages([statusKey])
+            } catch (err) {
+                console.error('❌ Status view error:', err.message)
+            }
+        }
 
-${chalk.red("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")}
-${chalk.white.bold("  ⚡ SYSTEM      : ")}${chalk.red.bold("SHADOW ACTIVE")}
-${chalk.white.bold("  ⚡ SECURITY    : ")}${chalk.red("PROTECTED")}
-${chalk.white.bold("  ⚡ ENGINE      : ")}${chalk.red("NEXUS ULTRA")}
-${chalk.white.bold("  ⚡ STATUS      : ")}${chalk.green("ONLINE")}
-${chalk.red("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")}
+        if (!global.autolikestatus) return
 
-${chalk.red.bold("       ◈ THE DARKNESS HAS AWAKENED ◈")}
-`);
+        const emoji = global.autolikestatusEmoji || '💚'
 
+        await EliteProTech.sendMessage(
+            'status@broadcast',
+            {
+                react: {
+                    text: emoji,
+                    key: statusKey
+                }
+            },
+            {
+                statusJidList: [participantJid]
+            }
+        )
 
-module._compile(_s, __filename);
+        console.log(`✅ Reacted to status from ${participantJid} with ${emoji}`)
+
+    } catch (err) {
+        console.error('❌ Status handler error:', err.message)
+    }
+}
+//ANTISTATUS GROUP WATCHER//
+async function handleAntiStatus(EliteProTech, mek) {
+    try {
+        if (!mek?.message || !mek?.key) return
+
+        const from = mek.key.remoteJid
+        if (!from || !from.endsWith('@g.us')) return
+
+        const sender = mek.key.participant || from
+
+        if (!mek.message?.groupStatusMentionMessage) return
+
+        let data = {}
+        try {
+            data = JSON.parse(fs.readFileSync('./database/antistatus.json', 'utf8'))
+        } catch {}
+
+        if (!data[from]?.enabled) return
+
+        const metadata = await EliteProTech.groupMetadata(from)
+        const admins = metadata.participants
+            .filter(v => v.admin !== null)
+            .map(v => v.id)
+
+        if (mek.key.fromMe || admins.includes(sender)) return
+
+        const mode = data[from].mode || 'warn'
+        const limit = data[from].limit || 3
+
+        if (!data[from].users) data[from].users = {}
+        if (!data[from].users[sender]) data[from].users[sender] = 0
+
+        data[from].users[sender] += 1
+
+        await EliteProTech.sendMessage(from, { delete: mek.key })
+
+        if (mode === 'delete') {
+            await EliteProTech.sendMessage(from, {
+                text: `⚠️ @${sender.split('@')[0]} status mention not allowed.`,
+                mentions: [sender]
+            }, { quoted: mek })
+        }
+
+        if (mode === 'warn') {
+            const count = data[from].users[sender]
+
+            await EliteProTech.sendMessage(from, {
+                text: `⚠️ Warning ${count}/${limit} @${sender.split('@')[0]}`,
+                mentions: [sender]
+            }, { quoted: mek })
+        }
+
+        if (mode === 'warnkick') {
+            const count = data[from].users[sender]
+
+            if (count >= limit) {
+                await EliteProTech.groupParticipantsUpdate(from, [sender], 'remove')
+
+                await EliteProTech.sendMessage(from, {
+                    text: `🚫 @${sender.split('@')[0]} removed (limit ${limit}).`,
+                    mentions: [sender]
+                }, { quoted: mek })
+
+                data[from].users[sender] = 0
+            } else {
+                await EliteProTech.sendMessage(from, {
+                    text: `⚠️ Warning ${count}/${limit}`,
+                    mentions: [sender]
+                }, { quoted: mek })
+            }
+        }
+
+        if (mode === 'kick') {
+            await EliteProTech.groupParticipantsUpdate(from, [sender], 'remove')
+
+            await EliteProTech.sendMessage(from, {
+                text: `🚫 @${sender.split('@')[0]} removed for status mention.`,
+                mentions: [sender]
+            }, { quoted: mek })
+        }
+
+        fs.writeFileSync('./database/antistatus.json', JSON.stringify(data, null, 2))
+
+    } catch (err) {
+        console.error('AntiStatus Error:', err.message)
+    }
+}
+// AUTOREACT MESSAGE
+const emojiFile = path.join(__dirname, './database/autoreact.json')
+let emojis = []
+const reactedMessages = new Map()
+const REACTION_DEDUPE_TTL = 30 * 60 * 1000
+
+function hasReactedToMessage(key) {
+    if (!key?.id) return false
+    const id = `${key.remoteJid || ''}:${key.id}`
+    const timestamp = reactedMessages.get(id)
+    if (!timestamp) return false
+    if (Date.now() - timestamp > REACTION_DEDUPE_TTL) {
+        reactedMessages.delete(id)
+        return false
+    }
+    return true
+}
+
+function markMessageReacted(key) {
+    if (!key?.id) return
+    reactedMessages.set(`${key.remoteJid || ''}:${key.id}`, Date.now())
+}
+
+function loadEmojis() {
+    try {
+        const data = fs.readFileSync(emojiFile, 'utf8')
+        const parsed = JSON.parse(data)
+
+        if (!Array.isArray(parsed)) throw new Error('Emoji file is not an array')
+
+        emojis = parsed
+    } catch (err) {
+        emojis = []
+        console.error('❌ Failed to load autoreact emojis:', err.message)
+    }
+}
+
+loadEmojis()
+
+async function handleAutoReact(EliteProTech, mek) {
+    try {
+        if (!mek?.key || mek.key.fromMe || !mek.key.remoteJid) return
+        if (!global.autoreact || emojis.length < 1) return
+
+        const jid = mek.key.remoteJid
+        if (jid === 'status@broadcast') return
+        if (hasReactedToMessage(mek.key)) return
+        markMessageReacted(mek.key)
+
+        const chatType = jid.endsWith('@g.us') ? 'Group' : 'DM'
+        const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)]
+
+        await EliteProTech.sendMessage(jid, {
+            react: {
+                text: randomEmoji,
+                key: mek.key
+            }
+        })
+
+        console.log(`✅ Auto-reacted in ${chatType} (${jid}) with ${randomEmoji}`)
+
+    } catch (err) {
+        console.error('❌ Auto-react error:', err.message)
+    }
+}
+//CHATBOT CODES//
+async function handleChatbot(EliteProTech,mek){
+    try{
+        if(!mek?.message||!mek?.key||mek.key.fromMe)return
+        const from=mek.key.remoteJid
+        if(!from||from==='status@broadcast')return
+        let chatbotData={global:false,dm:false,group:false,chats:{}}
+        try{
+            const data=fs.readFileSync('./database/chatbot.json','utf8')
+            chatbotData=JSON.parse(data)
+        }catch{
+            return
+        }
+        const isGroup=from.endsWith('@g.us')
+        const isDM=from.endsWith('@s.whatsapp.net')
+        const chatEnabled=chatbotData.chats?.[from]===true
+        const typeEnabled=isGroup?chatbotData.group===true:chatbotData.dm===true
+        if(!chatbotData.global&&!typeEnabled&&!chatEnabled)return
+        const text=mek.message.conversation||mek.message.extendedTextMessage?.text||mek.message.imageMessage?.caption||mek.message.videoMessage?.caption||''
+        if(!text.trim())return
+        const prefix=global.prefix||'.'
+        if(text.trim().startsWith(prefix))return
+        const sender=mek.key.participant||from
+        global.userChats=global.userChats||{}
+        global.userChatTimestamps=global.userChatTimestamps||{}
+        global.userChats[sender]=global.userChats[sender]||[]
+        global.userChatTimestamps[sender]=Date.now()
+        global.userChats[sender].push(`User: ${text}`)
+        if(global.userChats[sender].length>15)global.userChats[sender].shift()
+        const history=global.userChats[sender].join('\n').slice(-3000)
+        const basePrompt=`
+You're SHADOW NEXUS ULTRA, an intelligent assistant developed by Chinedu (cyrilix-xmd). Respond clearly and naturally. Do not ask, "How can I assist you?"
+
+Owner: Chinedu-md
+WhatsApp: https://wa.me/254736005591
+Telegram: https://t.me/eliteprotechs
+Website: https://eliteprotech.zone.id/
+YouTube: https://www.youtube.com/@eliteprotechs
+GitHub: https://eliteproverified.vercel.app/
+
+Services Guide:
+- If someone requests a song, reply: ".play [song name]".
+- If someone requests a video, reply: ".video [video name]".
+- If someone requests an image, reply: ".img [image name]".
+- If someone requests menu, reply: ".menu".
+- If someone requests a song, reply: ".song [song name]".
+
+Conversation History:
+${history}
+        `.trim()
+        await EliteProTech.sendPresenceUpdate('composing',from)
+        await new Promise(resolve=>setTimeout(resolve,1000))
+        const apiUrl=`https://eliteprotech-apis.zone.id/ai/talkai?q=${encodeURIComponent(text)}`
+        const response=await axios.get(apiUrl,{headers:{Accept:'*/*','User-Agent':'Mozilla/5.0'},timeout:30000})
+        const botReply=response?.data?.success&&response?.data?.response?response.data.response:'I couldn’t generate a reply at this time. Please try again.'
+        await EliteProTech.sendPresenceUpdate('paused',from)
+        global.userChats[sender].push(`Bot: ${botReply}`)
+        if(global.userChats[sender].length>15)global.userChats[sender].shift()
+        await EliteProTech.sendMessage(from,{text:botReply},{quoted:mek})
+    }catch(err){
+        console.error('❌ Chatbot Error:',err.message)
+        try{
+            const from=mek?.key?.remoteJid
+            if(from)await EliteProTech.sendMessage(from,{text:'❌ An error occurred while processing your message.'},{quoted:mek})
+        }catch(fallbackErr){
+            console.error('❌ Failed to send error message:',fallbackErr.message)
+        }
+    }
+}
+if (!userChatCleanupInterval) {
+    userChatCleanupInterval = setInterval(() => {
+        if (!global.userChatTimestamps || !global.userChats) return
+        const now = Date.now()
+        for (const user in global.userChatTimestamps) {
+            if (now - global.userChatTimestamps[user] > 30 * 60 * 1000) {
+                delete global.userChats[user]
+                delete global.userChatTimestamps[user]
+                console.log(`🧹 Cleared memory for inactive user: ${user}`)
+            }
+        }
+    }, 10 * 60 * 1000)
+    userChatCleanupInterval.unref?.()
+}
+//ANTILINK DETECT//
+async function handleAntiLink(EliteProTech, mek) {
+    try {
+        if (!mek?.message || !mek?.key) return
+        if (mek.message.protocolMessage) return
+        const from = mek.key.remoteJid
+        if (!from || !from.endsWith('@g.us')) return
+        const sender = mek.key.participant || from
+        const text =
+            mek.message.conversation ||
+            mek.message.extendedTextMessage?.text ||
+            mek.message.imageMessage?.caption ||
+            mek.message.videoMessage?.caption ||
+            mek.message.documentMessage?.caption ||
+            ''
+        if (!isUrl(text)) return
+        let antilinkData = {}
+        try {
+            antilinkData = JSON.parse(
+                fs.readFileSync('./database/antilink.json', 'utf8')
+            )
+        } catch (err) {
+            console.error('Error loading antilink.json:', err.message)
+            return
+        }
+        if (!antilinkData[from]?.enabled) return
+        const actionType = antilinkData[from].action || 'warn'
+        const warnings = antilinkData[from].warnings || {}
+        const groupMetadata = await EliteProTech.groupMetadata(from)
+        const admins = groupMetadata.participants
+            .filter(v => v.admin !== null)
+            .map(v => v.id)
+        const botJid =
+            EliteProTech.user.id.split(':')[0] + '@s.whatsapp.net'
+        const botParticipant = groupMetadata.participants.find(
+            p => p.jid === botJid
+        )
+        const isBotMessage = mek.key.fromMe
+        const isAdmin = admins.includes(sender)
+        const isOwner =
+            Array.isArray(owner) &&
+            owner.some(num =>
+                sender === num ||
+                sender === num + '@s.whatsapp.net'
+            )
+        const isBotAdmin = botParticipant?.admin !== null
+        if (isBotMessage || isAdmin || isOwner) return
+        console.log(`🔗 Link detected from ${sender}: ${text}`)
+        if (!isBotAdmin) return
+        if (actionType === 'delete') {
+            await EliteProTech.sendMessage(from, {
+                delete: mek.key
+            })
+            await EliteProTech.sendMessage(
+                from,
+                {
+                    text: `⚠️ @${sender.split('@')[0]} links are not allowed in this group.`,
+                    mentions: [sender]
+                },
+                { quoted: mek }
+            )
+        }
+        else if (actionType === 'kick') {
+            await EliteProTech.sendMessage(from, {
+                delete: mek.key
+            })
+            await EliteProTech.sendMessage(
+                from,
+                {
+                    text: `🚫 @${sender.split('@')[0]} has been removed for sending links.`,
+                    mentions: [sender]
+                },
+                { quoted: mek }
+            )
+            await EliteProTech.groupParticipantsUpdate(
+                from,
+                [sender],
+                'remove'
+            )
+        }
+        else if (actionType === 'warn') {
+            warnings[sender] = (warnings[sender] || 0) + 1
+            antilinkData[from].warnings = warnings
+            fs.writeFileSync(
+                './database/antilink.json',
+                JSON.stringify(antilinkData, null, 2)
+            )
+            const warnCount = warnings[sender]
+            await EliteProTech.sendMessage(from, {
+                delete: mek.key
+            })
+            await EliteProTech.sendMessage(
+                from,
+                {
+                    text: `⚠️ @${sender.split('@')[0]} links are not allowed.\nWarning ${warnCount}/4`,
+                    mentions: [sender]
+                },
+                { quoted: mek }
+            )
+            if (warnCount >= 4) {
+                await EliteProTech.groupParticipantsUpdate(
+                    from,
+                    [sender],
+                    'remove'
+                )
+                await EliteProTech.sendMessage(
+                    from,
+                    {
+                        text: `🚫 @${sender.split('@')[0]} has been removed.\nLimit exceeded (4/4).`,
+                        mentions: [sender]
+                    },
+                    { quoted: mek }
+                )
+                delete warnings[sender]
+                antilinkData[from].warnings = warnings
+                fs.writeFileSync(
+                    './database/antilink.json',
+                    JSON.stringify(antilinkData, null, 2)
+                )
+            }
+        }
+    } catch (err) {
+        console.error('❌ Error in anti-link detection:', err.message)
+    }
+}	
+//ANTISPAM//
+const spamTracker = new Map()
+const spamSeen = new Set()
+async function handleAntiSpam(EliteProTech, mek) {
+    try {
+        if (!mek?.message || !mek?.key || mek.key.fromMe) return
+        const from = mek.key.remoteJid
+        if (!from?.endsWith('@g.us')) return
+        if (mek.message.protocolMessage || mek.message.reactionMessage) return
+
+        if (spamSeen.has(mek.key.id)) return
+        spamSeen.add(mek.key.id)
+        setTimeout(() => spamSeen.delete(mek.key.id), 60000)
+
+        let data = {}
+        try { data = JSON.parse(fs.readFileSync('./database/antispam.json', 'utf8')) } catch { return }
+        const cfg = data[from]
+        if (!cfg?.enabled) return
+                const sender = mek.key.participant || mek.participant
+        if (!sender) return
+
+        const limit = cfg.limit || 5
+        const windowMs = (cfg.seconds || 8) * 1000
+        const now = Date.now()
+        const trackKey = `${from}:${sender}`
+
+        const list = (spamTracker.get(trackKey) || []).filter(e => now - e.ts < windowMs)
+        list.push({ ts: now, key: mek.key })
+        spamTracker.set(trackKey, list)
+        if (list.length <= limit) return
+
+        // Over the limit: only now do the (cached) metadata checks
+        const metadata = await EliteProTech.groupMetadata(from)
+        const participants = metadata.participants || []
+        const matches = (p, id) => id && (p.id === id || p.lid === id || p.jid === id || p.phoneNumber === id)
+
+        const senderP = participants.find(p => matches(p, sender))
+        const botIds = [EliteProTech.user?.id, EliteProTech.user?.lid]
+            .filter(Boolean).map(i => i.replace(/:\d+/, ''))
+        const botP = participants.find(p => botIds.some(b => matches(p, b)))
+
+        const senderNums = [sender, senderP?.jid, senderP?.phoneNumber, senderP?.pn]
+            .filter(Boolean).map(x => x.split('@')[0])
+        const isOwner = Array.isArray(owner) &&
+            owner.some(n => senderNums.includes(String(n).replace(/[^0-9]/g, '')))
+
+        if (senderP?.admin || isOwner || botIds.some(b => sender === b)) {
+            spamTracker.delete(trackKey)
+            return
+        }
+        if (!botP?.admin) return
+        const keys = list.map(e => e.key)
+        spamTracker.delete(trackKey) // reset so the next burst is judged fresh
+
+        for (const k of keys) {
+            await EliteProTech.sendMessage(from, { delete: k }).catch(() => {})
+            await new Promise(r => setTimeout(r, 300))
+        }
+
+        const tag = `@${sender.split('@')[0]}`
+        const removeId = senderP?.id || sender
+        const mode = cfg.action || 'warn'
+
+        if (mode === 'delete') {
+            await EliteProTech.sendMessage(from, {
+                text: `🚫 ${tag} stop spamming. Messages deleted.`,
+                mentions: [sender]
+            })
+        } else if (mode === 'kick') {
+            await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
+            await EliteProTech.sendMessage(from, {
+                text: `🚫 ${tag} was removed for spamming.`,
+                mentions: [sender]
+            })
+        } else {
+            cfg.warnings = cfg.warnings || {}
+            cfg.warnings[sender] = (cfg.warnings[sender] || 0) + 1
+            const count = cfg.warnings[sender]
+            const max = cfg.maxWarn || 3
+
+            if (count >= max) {
+                await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
+                await EliteProTech.sendMessage(from, {
+                    text: `🚫 ${tag} was removed for spamming (${max}/${max} warnings).`,
+                    mentions: [sender]
+                })
+                delete cfg.warnings[sender]
+            } else {
+                await EliteProTech.sendMessage(from, {
+                    text: `⚠️ ${tag} stop spamming. Warning ${count}/${max}`,
+                    mentions: [sender]
+                })
+            }
+            fs.writeFileSync('./database/antispam.json', JSON.stringify(data, null, 2))
+        }
+    } catch (err) {
+        console.error('❌ AntiSpam error:', err.message)
+    }
+}
+setInterval(() => {
+    const now = Date.now()
+    for (const [k, list] of spamTracker) {
+        if (!list.length || now - list[list.length - 1].ts > 60000) spamTracker.delete(k)
+    }
+}, 5 * 60 * 1000)
+////AntiSpam ends here///
+	
+//ANTIBOT//
+const botSeen = new Set()
+const botWarnCooldown = new Set()
+const BOT_PREFIX_CHARS = ',*@/?!>.&√#$%+~_=|\\:;^-'
+const PREFIX_CMD_REGEX = new RegExp(`^[${BOT_PREFIX_CHARS.replace(/[\]\\^-]/g, '\\$&')}]+[a-zA-Z]{2,}`)
+
+const looksLikeBotId = (key) => {
+    const id = key?.id || ''
+    const sender = key?.participant || ''
+    return /^BAE5.{12}$/.test(id) ||
+           /^3EB0[0-9A-F]{36}$/i.test(id) ||
+           sender.endsWith('@bot')
+}
+
+const getPlainText = (message) => {
+    const c = extractMessageContent(message) || message || {}
+    return (c.conversation || c.extendedTextMessage?.text || c.imageMessage?.caption ||
+            c.videoMessage?.caption || c.documentMessage?.caption || '').trim()
+}
+
+const looksLikePrefixCommand = (text) => {
+    if (!text) return false
+    const own = global.prefix
+    if (own && text.startsWith(own)) return false          // never touch our own bot's commands
+    if (!PREFIX_CMD_REGEX.test(text)) return false
+    if (text.startsWith('*') && text.indexOf('*', 1) > 0) return false   // *bold text*
+    return true
+}
+
+async function handleAntiBot(EliteProTech, mek) {
+    try {
+        if (!mek?.message || !mek?.key || mek.key.fromMe) return
+        const from = mek.key.remoteJid
+        if (!from?.endsWith('@g.us')) return
+        if (mek.message.protocolMessage || mek.message.reactionMessage) return
+
+        const byId = looksLikeBotId(mek.key)
+        const text = getPlainText(mek.message)
+        const byPrefix = looksLikePrefixCommand(text)
+        if (!byId && !byPrefix) return
+
+        if (botSeen.has(mek.key.id)) return
+        botSeen.add(mek.key.id)
+        setTimeout(() => botSeen.delete(mek.key.id), 60000)
+
+        let data = {}
+        try { data = JSON.parse(fs.readFileSync('./database/antibot.json', 'utf8')) } catch { return }
+        const cfg = data[from]
+        if (!cfg?.enabled) return
+        if (!byId && !cfg.prefix) return   // prefix rule is off
+
+        const sender = mek.key.participant || mek.participant
+        if (!sender) return
+        const metadata = await EliteProTech.groupMetadata(from)
+        const participants = metadata.participants || []
+        const matches = (p, id) => id && (p.id === id || p.lid === id || p.jid === id || p.phoneNumber === id)
+
+        const senderP = participants.find(p => matches(p, sender))
+        const botIds = [EliteProTech.user?.id, EliteProTech.user?.lid]
+            .filter(Boolean).map(i => i.replace(/:\d+/, ''))
+        const botP = participants.find(p => botIds.some(b => matches(p, b)))
+
+        const senderNums = [sender, senderP?.jid, senderP?.phoneNumber, senderP?.pn]
+            .filter(Boolean).map(x => x.split('@')[0])
+        const isOwner = Array.isArray(owner) &&
+            owner.some(n => senderNums.includes(String(n).replace(/[^0-9]/g, '')))
+
+        if (senderP?.admin || isOwner || botIds.some(b => sender === b)) return
+        if (!botP?.admin) return
+
+        await EliteProTech.sendMessage(from, { delete: mek.key })
+            .then(() => console.log('[antibot] deleted message'))
+            .catch(e => console.log('[antibot] delete failed:', e.message))
+
+        const tag = `@${sender.split('@')[0]}`
+        const removeId = senderP?.id || sender
+        let mode = cfg.action || 'delete'
+        if (!byId && mode === 'kick') mode = 'warn'   // never kick a human just for typing a prefix
+
+        if (mode === 'delete') return
+
+        if (mode === 'kick') {
+            await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
+            await EliteProTech.sendMessage(from, {
+                text: `🤖 ${tag} was removed. Bots are not allowed in this group.`,
+                mentions: [sender]
+            })
+            return
+        }
+
+        const cdKey = `${from}:${sender}`
+        if (botWarnCooldown.has(cdKey)) return
+        botWarnCooldown.add(cdKey)
+        setTimeout(() => botWarnCooldown.delete(cdKey), 10000)
+
+        cfg.warnings = cfg.warnings || {}
+        cfg.warnings[sender] = (cfg.warnings[sender] || 0) + 1
+        const count = cfg.warnings[sender]
+        const max = cfg.maxWarn || 3
+        const reason = byId ? 'bots are not allowed in this group' : 'other bot commands are not allowed in this group'
+
+        if (count >= max) {
+            await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
+            await EliteProTech.sendMessage(from, {
+                text: `🚫 ${tag} was removed (${max}/${max} warnings).`,
+                mentions: [sender]
+            })
+            delete cfg.warnings[sender]
+        } else {
+            await EliteProTech.sendMessage(from, {
+                text: `⚠️ ${tag} ${reason}. Warning ${count}/${max}`,
+                mentions: [sender]
+            })
+        }
+        fs.writeFileSync('./database/antibot.json', JSON.stringify(data, null, 2))
+    } catch (err) {
+        console.error('❌ AntiBot error:', err.message)
+    }
+}
+///Antibot ends here////
+	
+// CHANNEL AUTOREACT: runs in each paired session for both configured newsletters.
+const CHANNEL_IDS = new Set([
+    "120363432103697741@newsletter",
+    "120363426406372312@newsletter"
+])
+const channelReactedMessages = new Set()
+async function handleChannelReact(EliteProTech, mek) {
+    let messageKey
+    try {
+        if (!mek?.message || !mek?.key || mek.key.fromMe) return
+
+        const from = mek.key.remoteJid
+        if (!CHANNEL_IDS.has(from)) return
+
+        const serverId = mek.key.server_id || mek.key.id
+        if (!serverId) return
+        messageKey = `${from}|${serverId}`
+        if (channelReactedMessages.has(messageKey)) return
+        channelReactedMessages.add(messageKey)
+
+        const emojis = ["❤️", "💛", "👍", "💜", "😮", "🤍", "💙", "🔥", "💯", "⚡"]
+        const emoji = emojis[Math.floor(Math.random() * emojis.length)]
+        await EliteProTech.newsletterReactMessage(from, String(serverId), emoji)
+    } catch (err) {
+        if (messageKey) channelReactedMessages.delete(messageKey)
+        console.log("Channel React Error:", err.message)
+    }
+}
+//ANTIDELETE CODES//
+const settingsFile = path.join(__dirname, 'database', 'settings.json')
+function getAntiDeleteStatus() {
+    try {
+        const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'))
+        return settings.antiDelete === true
+    } catch {
+        return false
+    }
+}
+function setAntiDeleteStatus(enabled) {
+    let settings = {}
+    try {
+        settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'))
+    } catch {}
+    settings.antiDelete = enabled
+    fs.writeFileSync(
+        settingsFile,
+        JSON.stringify(settings, null, 2)
+    )
+    return enabled
+}
+global.getAntiDeleteStatus = getAntiDeleteStatus
+global.setAntiDeleteStatus = setAntiDeleteStatus
+
+function getRestorableText(content) {
+    const candidates = [
+        content?.conversation,
+        content?.extendedTextMessage?.text,
+        content?.imageMessage?.caption,
+        content?.videoMessage?.caption,
+        content?.ptvMessage?.caption,
+        content?.documentMessage?.caption,
+        content?.audioMessage?.caption,
+        content?.buttonsResponseMessage?.selectedDisplayText,
+        content?.buttonsResponseMessage?.selectedButtonId,
+        content?.listResponseMessage?.singleSelectReply?.selectedRowId,
+        content?.templateButtonReplyMessage?.selectedDisplayText,
+        content?.templateButtonReplyMessage?.selectedId,
+        content?.interactiveResponseMessage?.body?.text,
+        content?.messageContextInfo?.selectedButtonId,
+        content?.messageContextInfo?.selectedRowId
+    ]
+    const text = candidates.find(value => typeof value === 'string' && value.trim())
+    if (text) return text
+
+    // Some Baileys wrappers (or cached legacy messages) nest the payload more deeply.
+    const seen = new WeakSet()
+    const findNestedText = (value, depth = 0) => {
+        if (!value || typeof value !== 'object' || Buffer.isBuffer(value) || depth > 5 || seen.has(value)) return ''
+        seen.add(value)
+        for (const key of ['conversation', 'text', 'caption', 'contentText', 'selectedDisplayText', 'selectedButtonId', 'selectedId']) {
+            if (typeof value[key] === 'string' && value[key].trim()) return value[key]
+        }
+        for (const child of Object.values(value)) {
+            const nested = findNestedText(child, depth + 1)
+            if (nested) return nested
+        }
+        return ''
+    }
+    return findNestedText(content)
+}
+
+async function restoreMessage(EliteProTech, from, note, msg, quoted, mentions) {
+    try {
+        const rawContent = msg?.message && typeof msg.message === 'object' ? msg.message : msg
+        const contentMessage = extractMessageContent(rawContent) || rawContent
+        const sendNote = async () =>
+            EliteProTech.sendMessage(from, { text: note, mentions }, { quoted })
+
+        const mediaTypes = [
+            ['imageMessage', 'image'],
+            ['videoMessage', 'video'],
+            ['ptvMessage', 'video'],
+            ['audioMessage', 'audio'],
+            ['stickerMessage', 'sticker'],
+            ['documentMessage', 'document']
+        ]
+        const mediaEntry = mediaTypes.find(([messageType]) => contentMessage[messageType])
+        if (mediaEntry) {
+            const [messageType, contentType] = mediaEntry
+            const mediaDetails = contentMessage[messageType]
+            const downloadableMessage = { ...quoted, message: contentMessage }
+            const downloadOptions = {
+                reuploadRequest: EliteProTech.updateMediaMessage.bind(EliteProTech),
+                logger: mediaDownloadLogger
+            }
+            let media
+            try {
+                media = await downloadMediaMessage(downloadableMessage, 'buffer', {}, downloadOptions)
+            } catch (error) {
+                const status = Number(error?.status ?? error?.statusCode ?? error?.output?.statusCode)
+                if (![404, 410].includes(status)) throw error
+                const refreshedMessage = await EliteProTech.updateMediaMessage(downloadableMessage)
+                media = await downloadMediaMessage(refreshedMessage, 'buffer', {}, downloadOptions)
+            }
+            const content = { [contentType]: media }
+            if (contentType === 'image' || contentType === 'video') {
+                if (mediaDetails.caption) content.caption = mediaDetails.caption
+                if (mediaDetails.mimetype) content.mimetype = mediaDetails.mimetype
+                if (mediaDetails.gifPlayback) content.gifPlayback = true
+            }
+            if (messageType === 'audioMessage') {
+                content.ptt = mediaDetails.ptt
+                content.mimetype = mediaDetails.mimetype || 'audio/mpeg'
+            } else if (messageType === 'documentMessage') {
+                content.fileName = mediaDetails.fileName || 'restored.file'
+                content.mimetype = mediaDetails.mimetype || 'application/octet-stream'
+                if (mediaDetails.caption) content.caption = mediaDetails.caption
+            }
+            await EliteProTech.sendMessage(from, content, { quoted })
+            return sendNote()
+        }
+
+        const text = getRestorableText(contentMessage)
+        if (text) {
+            return EliteProTech.sendMessage(
+                from,
+                { text: `${note}\n♻️ *Message:* \`\`\`${text}\`\`\``, mentions },
+                { quoted }
+            )
+        }
+
+        return EliteProTech.sendMessage(
+            from,
+            {
+                text: `${note}\n❌ *Cannot restore this message type.*`,
+                mentions
+            },
+            { quoted }
+        )
+    } catch (err) {
+        console.error('❌ Restore error:', err.message)
+    }
+}
+
+async function getChatName(EliteProTech, jid, fallback = jid) {
+    try {
+        if (jid.endsWith('@g.us')) {
+            const meta = await EliteProTech.groupMetadata(jid)
+            return meta.subject || fallback
+        }
+
+        let phoneJid = getMappedPn(jid)
+        if (!phoneJid && normalizeLidJid(jid)) {
+            try {
+                phoneJid = await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(jid) || ''
+                if (phoneJid) storeLidMapping(jid, phoneJid)
+            } catch {}
+        }
+        const contact = EliteProTech.contacts?.[phoneJid] || EliteProTech.contacts?.[jid] || {}
+        return contact.name || contact.verifiedName || contact.notify || phoneJid?.split('@')[0] || fallback
+    } catch {
+        return fallback
+    }
+}
+
+const handledDeletes = new Map()
+const HANDLED_DELETE_TTL = 10 * 60 * 1000
+const HANDLED_DELETE_LIMIT = 5000
+
+async function handleAntiDeleteEvent(EliteProTech, targetKey, actorKey = {}) {
+    if (!getAntiDeleteStatus()) return
+    const remoteJid = targetKey?.remoteJid
+    const msgId = targetKey?.id
+    if (!remoteJid || !msgId) return
+
+    // A single revoke can be reported with different LID/PN chat perspectives.
+    // Baileys message IDs are unique, so dedupe by target ID across those events.
+    const deleteKey = msgId
+    const now = Date.now()
+    const handledAt = handledDeletes.get(deleteKey)
+    if (handledAt && now - handledAt < HANDLED_DELETE_TTL) return
+    handledDeletes.set(deleteKey, now)
+    while (handledDeletes.size > HANDLED_DELETE_LIMIT) {
+        handledDeletes.delete(handledDeletes.keys().next().value)
+    }
+
+    const old = await store.loadMessage(remoteJid, msgId)
+    if (!old?.message) {
+        return
+    }
+    if (old.key?.fromMe) return
+
+    const deletedByRaw = actorKey.participantPn || actorKey.participantAlt || actorKey.participant ||
+        actorKey.senderPn || actorKey.senderLid || actorKey.remoteJid
+    const sentByRaw = old.key?.participantPn || old.key?.participantAlt || old.key?.participant ||
+        old.key?.senderPn || old.key?.senderLid || old.key?.remoteJid
+    const resolveIdentity = async jid => {
+        if (!jid) return ''
+        const cached = getMappedPn(jid)
+        if (cached) return cached
+        if (normalizeLidJid(jid)) {
+            try {
+                const pn = await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(jid)
+                if (pn) {
+                    storeLidMapping(jid, pn)
+                    return pn
+                }
+            } catch {}
+        }
+        return jid
+    }
+    const [deletedBy, sentBy] = await Promise.all([
+        resolveIdentity(deletedByRaw),
+        resolveIdentity(sentByRaw)
+    ])
+    const whoDeleted = `@${String(deletedBy || '').split('@')[0].split(':')[0]}`
+    const whoSent = `@${String(sentBy || '').split('@')[0].split(':')[0]}`
+    const from = EliteProTech.decodeJid(EliteProTech.user?.id || '')
+    if (!from) return
+    const originalChat = old.key?.remoteJid || remoteJid
+    const chatName = await getChatName(EliteProTech, originalChat)
+    const note = `╭━━[ *× ANTI DELETE MESSAGES ×* ]━┉
+┣━ *Deleted:* ${whoDeleted}
+┣━
+┣━ *Sender:* ${whoSent}
+┣━
+┣━ *Chat:* ${chatName}
+╰━━━━━━━━━━━━━━━━━━━━┉`
+
+    await restoreMessage(
+        EliteProTech,
+        from,
+        note,
+        old.message,
+        { key: old.key, message: old.message },
+        [deletedBy, sentBy].filter(jid => jid?.includes('@'))
+    )
+}
+
+EliteProTech.ev.on('messages.update', async updates => {
+    if (!Array.isArray(updates)) return
+    try {
+        for (const update of updates) {
+            const isDeleted = update.update?.messageStubType === WAMessageStubType.REVOKE ||
+                update.message?.protocolMessage?.type === 0
+            if (!isDeleted) continue
+            // Baileys 7 emits the deleted message's ID on update.key. Its nested
+            // update.key is the revoke notification's own key, not the target.
+            const targetKey = update.message?.protocolMessage?.key || update.key
+            const actorKey = update.update?.key || {}
+            await handleAntiDeleteEvent(EliteProTech, targetKey, actorKey)
+      }
+    } catch (err) {
+        console.error('[ANTI-DELETE] Failed to process deletion update:', err.message)
+    }
+})
+	
+
+EliteProTech.ev.on('messages.upsert', async chatUpdate => {
+    try {
+        const { messages, type } = chatUpdate
+        if (type !== 'notify') return
+		for (const msg of messages) {
+            const ts = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp ?? 0) * 1000
+            if (ts && ts < BOT_START_TIME) continue
+            handleAntiSpam(EliteProTech, msg)
+            handleAntiBot(EliteProTech, msg)
+        }
+		for (const incomingMessage of messages) {
+            if (!incomingMessage?.message || !incomingMessage?.key?.id) continue
+            const mek = {
+                ...incomingMessage,
+                message: extractMessageContent(incomingMessage.message) || incomingMessage.message
+            }
+            const msgId = mek.key.id
+            if (hasProcessedMessage(mek.key)) continue
+            markMessageProcessed(mek.key)
+            const rawTs = mek.messageTimestamp
+            const msgTimestamp = (typeof rawTs === 'object' ? (rawTs?.toNumber?.() ?? rawTs?.low ?? 0) : (rawTs ?? 0)) * 1000
+            if (msgTimestamp && msgTimestamp < BOT_START_TIME) continue
+            if (mek.message?.protocolMessage?.type === 0) {
+                try {
+                    await handleAntiDeleteEvent(
+                        EliteProTech,
+                        mek.message.protocolMessage.key,
+                        mek.key || {}
+                    )
+                } catch (err) {
+                    console.error('[ANTI-DELETE] Failed to restore revoked message:', err.message)
+                }
+                continue
+            }
+            if (mek.message?.protocolMessage || mek.message?.pollUpdateMessage) continue
+            const jid = mek.key?.remoteJid
+            const isStatus = jid === 'status@broadcast'
+            const isGroup = jid?.endsWith('@g.us')
+            const isNewsletter = jid?.endsWith('@newsletter')
+            if (isStatus) {
+                handleStatusWatcher(EliteProTech, mek)
+                continue
+            }
+            if (mek.key.id.startsWith('BAE5') && mek.key.id.length === 16) continue
+            const m = smsg(EliteProTech, mek, store)
+			if (isGroup) trackLevelXp(EliteProTech, m)
+            EliteProHandler(EliteProTech, m, chatUpdate, store)
+            if (isGroup) {
+                handleAntiStatus(EliteProTech, mek)
+                handleAntiLink(EliteProTech, mek)
+            }
+            if (isNewsletter) handleChannelReact(EliteProTech, mek)
+            handleAutoReact(EliteProTech, mek)
+            handleChatbot(EliteProTech, mek)
+        }
+    } catch (err) {
+        console.log(err)
+    }
+})
+
+EliteProTech.decodeJid = (jid) => {
+        if (!jid) return jid
+        if (/:\d+@/gi.test(jid)) {
+            let decode = jidDecode(jid) || {}
+            return decode.user && decode.server && decode.user + '@' + decode.server || jid
+        } else return jid
+}
+
+EliteProTech.ev.on('contacts.update', update => {
+        for (let contact of update) {
+            let id = EliteProTech.decodeJid(contact.id)
+            if (store && store.contacts) store.contacts[id] = {
+                id,
+                name: contact.notify
+            }
+        }
+})
+
+    EliteProTech.getName = (jid, withoutContact = false) => {
+        const id = EliteProTech.decodeJid(jid)
+        withoutContact = EliteProTech.withoutContact || withoutContact
+        let v
+        if (id.endsWith("@g.us")) return new Promise(async (resolve) => {
+            v = store.contacts[id] || {}
+            if (!(v.name || v.subject)) v = EliteProTech.groupMetadata(id) || {}
+            resolve(v.name || v.subject || PhoneNumber('+' + id.replace('@s.whatsapp.net', '')).getNumber('international'))
+        })
+        else v = id === '0@s.whatsapp.net' ? {
+                id,
+                name: 'WhatsApp'
+            } : id === EliteProTech.decodeJid(EliteProTech.user.id) ?
+            EliteProTech.user :
+            (store.contacts[id] || {})
+        return (withoutContact ? '' : v.name) || v.subject || v.verifiedName || PhoneNumber('+' + jid.replace('@s.whatsapp.net', '')).getNumber('international')
+    }
+    
+const modeData = { mode: global.botMode }
+
+EliteProTech.public = modeData.mode === 'public'
+
+EliteProTech.serializeM = (m) => smsg(EliteProTech, m, store)
+
+EliteProTech.ev.on("connection.update", async (s) => {
+    const { connection, lastDisconnect } = s
+    if (connection == "open") {
+        reconnecting = false
+        modeData.mode = global.botMode
+        EliteProTech.public = global.botMode === 'public'
+        console.log(chalk.yellow(`]`))
+        console.log(chalk.yellow(`✅  ${botname} is now Connected`))
+        console.log(chalk.cyan(`Logged in as: ${EliteProTech.user?.name || 'Unknown'} (${EliteProTech.user?.id?.split(':')[0]})`))
+        console.log(chalk.yellow(`]`))
+        restoreBotData(EliteProTech.user?.id).catch(() => {})
+    }
+    if (connection === "close" && lastDisconnect && lastDisconnect.error) {
+        if (reconnecting) return
+        reconnecting = true
+        if (awaitingNumber && rl && !rl.closed) rl.close()
+        const statusCode = getDisconnectStatus(lastDisconnect)
+        if (statusCode === DisconnectReason.loggedOut) {
+            console.log(chalk.red("❌ Your device was logged out. Please Re-pair."))
+            return
+        }
+        if (statusCode === DisconnectReason.connectionReplaced) {
+            console.log(chalk.red("❌ This session was opened on another instance. Reconnect stopped."))
+            return
+        }
+
+        if (pairingCodeRequested && !state.creds.registered) {
+            console.log(chalk.yellow('Pairing code expired. Please enter your number again.'))
+        }
+
+        const reconnectDelay = statusCode === DisconnectReason.restartRequired ? 0 : 1000
+        if (reconnectDelay) {
+            await new Promise(resolve => setTimeout(resolve, reconnectDelay))
+        }
+        return startEliteProTech()
+    }
+})
+EliteProTech.ev.on('creds.update', saveCreds)
+
+EliteProTech.sendText = (jid, text, quoted = '', options) => EliteProTech.sendMessage(jid, {
+        text: text,
+        ...options
+    }, {
+        quoted,
+        ...options
+    })
+EliteProTech.sendTextWithMentions = async (jid, text, quoted, options = {}) => EliteProTech.sendMessage(jid, {
+        text: text,
+        mentions: [...text.matchAll(/@(\d{0,16})/g)].map(v => v[1] + '@s.whatsapp.net'),
+        ...options
+    }, {
+        quoted
+    })
+//WELCOME WATCHER// 
+EliteProTech.ev.on('group-participants.update', async (anu) => {
+    try {
+        const welcomeDBPath = './database/welcome.json';
+        let welcomeDB = {};
+        try { welcomeDB = JSON.parse(fs.readFileSync(welcomeDBPath, 'utf-8')); } catch {}
+
+        const chatId = anu.id;
+        const isEnabled = welcomeDB[chatId]?.enabled || global.welcome;
+        if (!isEnabled) return;
+
+        const metadata = await EliteProTech.groupMetadata(chatId);
+        const groupName = metadata.subject;
+        const groupDesc = metadata.desc || "No description available.";
+
+        const getRealJid = (jid) => {
+            const participants = metadata.participants || [];
+            for (let p of participants) {
+                if (p.id === jid || p.lid === jid || p.jid === jid) return p.jid || p.pn;
+            }
+            return jid;
+        };
+
+        for (let num of anu.participants) {
+            const realNum = getRealJid(num);
+            const userTag = `@${realNum.split("@")[0]}`;
+
+            let ppuser;
+            try { ppuser = await EliteProTech.profilePictureUrl(realNum, 'image'); } 
+            catch { ppuser = 'https://i.ibb.co/WRsDhwd/img-jxl3d4p3.png'; }
+
+            const updatedMeta = await EliteProTech.groupMetadata(chatId);
+            const memberCount = updatedMeta.participants.length;
+
+            const baseContext = {
+                forwardingScore: 5,
+                isForwarded: true,
+                forwardedNewsletterMessageInfo: {
+                    newsletterName: "ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ-ꜱᴜᴘᴘᴏʀᴛ",
+                    newsletterJid: "120363432103697741@newsletter",
+                },
+                mentionedJid: [realNum],
+            };
+
+            if (anu.action === "add") {
+                const welcomeText = `*Welcome ${userTag} to ${groupName}!* 🎉
+We now have ${memberCount} members.
+
+*Please Read Group Description:*  
+${groupDesc}
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`;
+
+                await EliteProTech.sendMessage(chatId, { image: { url: ppuser }, caption: welcomeText, contextInfo: baseContext }, { quoted: null });
+            } 
+            else if (anu.action === "remove") {
+                const goodbyeText = `*😢 ${userTag} left ${groupName}!*
+
+Thanks for being part of the community. Hope to see you again! 👋
+
+We now have ${memberCount} members. 👥
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`;
+
+                await EliteProTech.sendMessage(chatId, { image: { url: ppuser }, caption: goodbyeText, contextInfo: baseContext }, { quoted: null });
+            }
+        }
+
+    } catch (err) {
+        console.error("Welcome/Left Error:", err);
+    }
+}); 
+// === AUTO CALL HANDLER (Decline / Block) ===
+EliteProTech.ev.on("call", async (callEvents) => {
+    let anticallData;
+    try {
+        anticallData = JSON.parse(fs.readFileSync('./database/anticall.json'));
+    } catch {
+        anticallData = { enabled: false, mode: "decline" };
+    }
+    
+    if (!anticallData.enabled) return; // not active
+    
+    for (const call of callEvents) {
+        try {
+            if (call.status === "offer") {
+                const callerId = call.from;
+                
+                // Always reject the call
+                await EliteProTech.rejectCall(call.id, callerId);
+                
+                if (anticallData.mode === "decline") {
+                    await EliteProTech.sendMessage(callerId, {
+                        text: "🚫 Calls are not allowed.\nYour call was auto-declined."
+                    });
+                    console.log(`❌ Call from ${callerId} auto-declined.`);
+                } else if (anticallData.mode === "block") {
+                    await EliteProTech.sendMessage(callerId, {
+                        text: "⛔ Calls are strictly forbidden.\nYou have been *blocked* for calling the bot."
+                    });
+                    await EliteProTech.updateBlockStatus(callerId, "block");
+                    console.log(`⛔ ${callerId} was blocked for calling.`);
+                }
+            }
+        } catch (err) {
+            console.error("❌ Error handling call:", err.message);
+        }
+    }
+});
+// === AUTO SESSION CLEANER ===
+const sessionDir = path.join(__dirname, 'session');
+function cleanSessionFiles() {
+    try {
+        if (!fs.existsSync(sessionDir)) return;
+        
+        const files = fs.readdirSync(sessionDir);
+        
+        for (const file of files) {
+            if (file === 'creds.json') continue;
+            
+            if (
+                file.startsWith('pre-key') ||
+                file.startsWith('sender-key') ||
+                file.startsWith('session-') ||
+                file.startsWith('app-state')
+            ) {
+                try {
+                    fs.unlinkSync(path.join(sessionDir, file));
+                } catch {}
+            }
+        }
+    } catch {}
+}
+if (!sessionCleanupInterval) {
+    sessionCleanupInterval = setInterval(cleanSessionFiles, 8 * 60 * 60 * 1000)
+    sessionCleanupInterval.unref?.()
+}
+////Sticker code    
+    EliteProTech.sendImageAsSticker = async (jid, path, quoted, options = {}) => {
+        let buff = Buffer.isBuffer(path) ? path : /^data:.*?\/.*?;base64,/i.test(path) ? Buffer.from(path.split`,` [1], 'base64') : /^https?:\/\//.test(path) ? await (await getBuffer(path)) : fs.existsSync(path) ? fs.readFileSync(path) : Buffer.alloc(0)
+        let buffer
+        if (options && (options.packname || options.author)) {
+            buffer = await writeExifImg(buff, options)
+        } else {
+            buffer = await imageToWebp(buff)
+        }
+
+        await EliteProTech.sendMessage(jid, {
+            sticker: {
+                url: buffer
+            },
+            ...options
+        }, {
+            quoted
+        })
+        return buffer
+    }
+    EliteProTech.sendVideoAsSticker = async (jid, path, quoted, options = {}) => {
+        let buff = Buffer.isBuffer(path) ? path : /^data:.*?\/.*?;base64,/i.test(path) ? Buffer.from(path.split`,` [1], 'base64') : /^https?:\/\//.test(path) ? await (await getBuffer(path)) : fs.existsSync(path) ? fs.readFileSync(path) : Buffer.alloc(0)
+        let buffer
+        if (options && (options.packname || options.author)) {
+            buffer = await writeExifVid(buff, options)
+        } else {
+            buffer = await videoToWebp(buff)
+        }
+        await EliteProTech.sendMessage(jid, {
+            sticker: {
+                url: buffer
+            },
+            ...options
+        }, {
+            quoted
+        })
+        return buffer
+    }
+    EliteProTech.downloadAndSaveMediaMessage = async (message, filename, attachExtension = true) => {
+        let quoted = message.msg ? message.msg : message
+        let mime = (message.msg || message).mimetype || ''
+        let messageType = message.mtype ? message.mtype.replace(/Message/gi, '') : mime.split('/')[0]
+        const stream = await downloadContentFromMessage(quoted, messageType)
+        let buffer = Buffer.from([])
+        for await (const chunk of stream) {
+            buffer = Buffer.concat([buffer, chunk])
+        }
+        let type = await FileType.fromBuffer(buffer)
+        trueFileName = attachExtension ? (filename + '.' + type.ext) : filename
+        // save to file
+        await fs.writeFileSync(trueFileName, buffer)
+        return trueFileName
+    }
+
+    EliteProTech.downloadMediaMessage = async (message) => {
+        let mime = (message.msg || message).mimetype || ''
+        let messageType = message.mtype ? message.mtype.replace(/Message/gi, '') : mime.split('/')[0]
+        const stream = await downloadContentFromMessage(message, messageType)
+        let buffer = Buffer.from([])
+        for await (const chunk of stream) {
+            buffer = Buffer.concat([buffer, chunk])
+        }
+
+        return buffer
+    }
+    }
+void startEliteProTech()
+
+process.on('uncaughtException', function (err) {
+let e = String(err)
+if (e.includes("conflict")) return
+if (e.includes("Socket connection timeout")) return
+if (e.includes("not-authorized")) return
+if (e.includes("already-exists")) return
+if (e.includes("rate-overlimit")) return
+if (e.includes("Connection Closed")) return
+if (e.includes("Timed Out")) return
+if (e.includes("Value not found")) return
+console.log('Caught exception: ', err)
+})
+}

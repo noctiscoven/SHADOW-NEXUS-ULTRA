@@ -1,56 +1,81 @@
-
 {
-  "name": "SHADOW-NEXUS-ULTRA",
-  "description": "SHADOW NEXUS ULTRA - Premium Multi-Session WhatsApp Bot",
+  "name": "shadow-nexus-ultra",
+  "description": "A SHADOW NEXUS ULTRA WhatsApp bot",
+  "logo": "https://i.ibb.co/jk0ynvbn/7a8c4b5b617fa11a1e9a61190f427546.jpg",
   "keywords": [
-    "whatsapp",
     "bot",
+    "whatsapp",
     "baileys",
-    "shadow-nexus-ultra",
-    "multi-session"
+    "javascript",
+    "shadow-nexus-ultra"
   ],
-  "repository": "https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA",
-  "logo": "assets/menu.jpg",
+  "success_url": "/",
+  "stack": "heroku-24",
   "env": {
     "SESSION_ID": {
-      "description": "SHADOW NEXUS ULTRA session ID - get yours on the pairing page.",
-      "value": "",
-      "required": true
-    },
-    "OWNER_NUMBER": {
-      "description": "Optional extra bot owner WhatsApp number with country code, digits only.",
-      "value": "",
-      "required": false
-    },
-    "OWNER_NAME": {
-      "description": "Bot owner's display name.",
-      "value": "SHADOW",
-      "required": false
-    },
-    "BOT_MODE": {
-      "description": "Bot operating mode: PUBLIC or PRIVATE.",
-      "value": "PUBLIC",
-      "required": false
+      "description": "Put your SESSION_ID here.",
+      "value": ""
     },
     "PREFIX": {
-      "description": "Command prefix.",
-      "value": ".",
-      "required": false
+      "description": "Bot command prefix (example: ., !, #)",
+      "value": "."
     },
-    "SESSION_DIR": {
-      "description": "Directory used to store WhatsApp sessions.",
-      "value": "./session",
-      "required": false
+    "OWNER_NUMBER": {
+      "description": "Owner's phone number in international format (without +).",
+      "value": "254736005591"
     },
-    "PORT": {
-      "description": "Web server port. Normally supplied automatically by the host.",
-      "value": "3000",
-      "required": false
+    "OWNER_NAME": {
+      "description": "Owner's display name.",
+      "value": "SHADOW NEXUS ULTRA"
     },
-    "WA_VERSION": {
-      "description": "Optional WhatsApp Web version.",
-      "value": "",
-      "required": false
+    "BOT_NAME": {
+      "description": "Bot display name.",
+      "value": "SHADOW NEXUS ULTRA"
+    },
+    "AUTO_RECORDING": {
+      "description": "Enable auto-recording simulation (true or false).",
+      "value": "false"
+    },
+    "AUTO_TYPING": {
+      "description": "Enable auto-typing simulation (true or false).",
+      "value": "false"
+    },
+    "AUTO_RECORD_TYPE": {
+      "description": "Enable audio recording type simulation.",
+      "value": "false"
+    },
+    "AUTO_READ": {
+      "description": "Auto read all incoming messages.",
+      "value": "false"
+    },
+    "AUTO_BIO": {
+      "description": "Enable auto bio updates with time.",
+      "value": "true"
+    },
+    "ANTI_92": {
+      "description": "Block +92 numbers automatically (true or false).",
+      "value": "false"
+    },
+    "AUTO_VIEW_STATUS": {
+      "description": "Auto-view WhatsApp statuses.",
+      "value": "false"
+    },
+    "WELCOME": {
+      "description": "Enable group welcome message.",
+      "value": "true"
+    },
+    "AUTO_REACT": {
+      "description": "Enable automatic reactions to messages.",
+      "value": "false"
+    },
+    "AUTO_LIKE_STATUS": {
+      "description": "Automatically react to viewed statuses.",
+      "value": "true"
     }
-  }
+  },
+  "buildpacks": [
+    {
+      "url": "https://github.com/heroku/heroku-buildpack-nodejs.git"
+    }
+  ]
 }
