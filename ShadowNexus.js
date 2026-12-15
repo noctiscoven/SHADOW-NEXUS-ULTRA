@@ -10092,11 +10092,12 @@ const menuButtons = [
 ]
 try {
     if (shadowmenuVideo) {
-        // ONE message: menu video header (normal video, NO gif label) + full menu text + buttons together
+        // ONE message: menu video header (gifPlayback = autoplays/loops without tapping) + full menu text + buttons together
         const media = await generateWAMessageContent(
-            { video: shadowmenuVideo, caption: '' },
+            { video: shadowmenuVideo, caption: '', gifPlayback: true },
             { upload: ShadowNexus.waUploadToServer }
         )
+        if (media.videoMessage) media.videoMessage.gifPlayback = true
         const msg = generateWAMessageFromContent(m.chat, {
             interactiveMessage: {
                 header: { title: '🌑 SHADOW NEXUS ULTRA', hasMediaAttachment: true, videoMessage: media.videoMessage },
@@ -10119,9 +10120,9 @@ try {
         }, { quoted: m })
     }
 } catch {
-    // Fallback: same video (normal video, no gif label) with the menu as caption
+    // Fallback: same video (gifPlayback = autoplays/loops without tapping) with the menu as caption
     await ShadowNexus.sendMessage(m.chat,
-        shadowmenuVideo ? { video: shadowmenuVideo, caption: shadowmenuoh }
+        shadowmenuVideo ? { video: shadowmenuVideo, caption: shadowmenuoh, gifPlayback: true }
         : shadowpic ? { image: shadowpic, caption: shadowmenuoh }
         : { text: shadowmenuoh }, { quoted: m })
 }
