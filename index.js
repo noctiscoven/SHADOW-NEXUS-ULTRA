@@ -65,12 +65,12 @@ const SETTINGS_FILE = path.join(__dirname, 'database', 'settings.json')
 const OWNER_FILE = path.join(__dirname, 'database', 'owner.json')
 let savedSettings = {}
 try {
-    savedSettings = JSON.parse(fs.readFileSync('./database/settings.json', 'utf8'))
+    savedSettings = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))
     for (const key of ['prefix', 'autoviewstatus', 'autolikestatus', 'autolikestatusEmoji', 'autoread', 'autoTyping', 'autoRecording', 'autorecordtype', 'autobio', 'autoreact']) {
         if (savedSettings[key] !== undefined) global[key] = savedSettings[key]
     }
 } catch {}
-global.botMode = savedSettings.mode || 'private'
+global.botMode = String(savedSettings.mode || 'private').toLowerCase() === 'public' ? 'public' : 'private'
 let userChatCleanupInterval
 let sessionCleanupInterval
 
@@ -83,7 +83,7 @@ function applyBotSettings(settings) {
     for (const key of ['prefix', 'autoviewstatus', 'autolikestatus', 'autolikestatusEmoji', 'autoread', 'autoTyping', 'autoRecording', 'autorecordtype', 'autobio', 'autoreact']) {
         if (settings[key] !== undefined) global[key] = settings[key]
     }
-    if (settings.mode !== undefined) global.botMode = settings.mode
+    if (settings.mode !== undefined) global.botMode = String(settings.mode).toLowerCase() === 'public' ? 'public' : 'private'
 }
 
 function readJson(file, fallback) {
