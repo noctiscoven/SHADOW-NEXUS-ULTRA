@@ -1082,7 +1082,7 @@ break
 case 'truth': {
   try {
     const apiUrl = 'https://apis.davidcyriltech.my.id/truth';
-    const imagePath = 'https://shadow-nexus-pair.vercel.app/assets/logo.jpg'; // 
+    const imagePath = 'https://shadow-nexus-pair.vercel.app/assets/shadow-swing-poster.jpg'; // 
     const userTag = `@${m.sender.split('@')[0]}`;
 
 
@@ -4423,7 +4423,7 @@ case 'story': {
             m.chat,
             {
                 image: {
-                    url: "https://shadow-nexus-pair.vercel.app/assets/menu.jpg"
+                    url: "https://shadow-nexus-pair.vercel.app/assets/shadow-swing-poster.jpg"
                 },
                 caption: `📚 *Story Generated Successfully!*
 
@@ -8755,7 +8755,7 @@ break
                                 showAdAttribution: true,
                                 title: 'Broadcast By SHADOW NEXUS ULTRA',
                                 body: `Sent ${i.length} Group`,
-                                thumbnailUrl: 'https://shadow-nexus-pair.vercel.app/assets/banner.jpg',
+                                thumbnailUrl: 'https://shadow-nexus-pair.vercel.app/assets/shadow-swing-poster.jpg',
                                 sourceUrl: global.pairingSite,
                                 mediaType: 1,
                                 renderLargerThumbnail: true
@@ -9161,7 +9161,7 @@ case 'invite': {
     try {
         groupPic = await ShadowNexus.profilePictureUrl(m.chat, "image");
     } catch {
-        groupPic = "https://shadow-nexus-pair.vercel.app/assets/menu.jpg";
+        groupPic = "https://shadow-nexus-pair.vercel.app/assets/shadow-swing-poster.jpg";
     }
     await sendButtons(ShadowNexus, m.chat, {
         image: { url: groupPic },
