@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 import { generateWAMessageContent, generateWAMessageFromContent } from 'baileys'
 import { webp2mp4File } from './lib/uploader.js'
 import { toAudio, toPTT, toVideo, ffmpeg } from './lib/converter.js'
-import { uploadToEliteProTechUrl, uploadToCatbox, uploadToEliteTempUrl } from './lib/urlclouds.js'
+import { uploadToShadowUrl, uploadToCatbox, uploadToShadowTempUrl } from './lib/urlclouds.js'
 import { smsg, getGroupAdmins, formatp, jam, formatDate, getTime, isUrl, sleep, clockString, runtime, fetchJson, getBuffer, json, logic, generateProfilePicture, parseMention, getRandom, reSize } from './lib/myfunc.js'
 import { checkPremiumUser } from './lib/premium.js'
 import { fetchBuffer, buffergif } from './lib/myfunc2.js'
@@ -52,8 +52,8 @@ function readOwnerList() {
 
 let _owner = readOwnerList()
 let owner = [..._owner]
-let elitepropic
-try { elitepropic = fs.readFileSync(path.join(databaseDir, 'elitepropic.jpg')) } catch { elitepropic = null }
+let shadowpic
+try { shadowpic = fs.readFileSync(path.join(databaseDir, 'shadowpic.jpg')) } catch { shadowpic = null }
 const settingsFile = path.join(databaseDir, 'settings.json')
 
 function writeOwnerList() {
@@ -100,12 +100,12 @@ function getIdentitySet(values) {
     return new Set(values.map(normalizeOwnerId).filter(Boolean))
 }
 
-async function addSignalRepositoryAliases(EliteProTech, identities) {
+async function addSignalRepositoryAliases(ShadowNexus, identities) {
     const lids = [...identities].filter(id => id.endsWith('@lid') || id.endsWith('@hosted.lid'))
     if (!lids.length) return identities
 
     try {
-        const mappings = await EliteProTech.signalRepository?.lidMapping?.getPNsForLIDs?.(lids)
+        const mappings = await ShadowNexus.signalRepository?.lidMapping?.getPNsForLIDs?.(lids)
         for (const mapping of mappings || []) {
             const pn = normalizeOwnerId(mapping?.pn)
             if (pn) identities.add(pn)
@@ -116,7 +116,7 @@ async function addSignalRepositoryAliases(EliteProTech, identities) {
     return identities
 }
 
-export default async function EliteProHandler(EliteProTech, m, chatUpdate, store) {
+export default async function ShadowNexusHandler(ShadowNexus, m, chatUpdate, store) {
     try { const { type, quotedMsg, mentioned, now, fromMe } = m
         var body = (m.mtype === 'conversation') ? m.message.conversation :
            (m.mtype == 'imageMessage') ? m.message.imageMessage.caption :
@@ -146,7 +146,7 @@ export default async function EliteProHandler(EliteProTech, m, chatUpdate, store
 		const full_args = isCmd ? (prefix === '' ? safeBody.trim().slice(command.length).trim() 
         : safeBody.slice(prefix.length).trim().slice(command.length).trim()) : '';
         const pushname = m.pushName || "user"
-        const botNumber = await EliteProTech.decodeJid(EliteProTech.user.id)
+        const botNumber = await ShadowNexus.decodeJid(ShadowNexus.user.id)
         const itsMe = m.sender == botNumber ? true : false
         const sender = m.sender
         const text = args.join(" ")
@@ -171,7 +171,7 @@ export default async function EliteProHandler(EliteProTech, m, chatUpdate, store
         const isQuotedContact = type === 'extendedTextMessage' && content.includes('contactMessage')
         const isQuotedDocument = type === 'extendedTextMessage' && content.includes('documentMessage')
         const isGroup = m.key.remoteJid.endsWith('@g.us')
-        const groupMetadata = m.isGroup ? await EliteProTech.groupMetadata(m.chat).catch(() => ({})) : {}
+        const groupMetadata = m.isGroup ? await ShadowNexus.groupMetadata(m.chat).catch(() => ({})) : {}
         const groupName = m.isGroup ? groupMetadata.subject : ''
         const participants = m.isGroup ? groupMetadata?.participants || [] : []
         const groupAdmins = m.isGroup ? getGroupAdmins(participants) : []
@@ -199,23 +199,23 @@ export default async function EliteProHandler(EliteProTech, m, chatUpdate, store
             }
         }
         await Promise.all([
-            addSignalRepositoryAliases(EliteProTech, adminIds),
-            addSignalRepositoryAliases(EliteProTech, senderIds)
+            addSignalRepositoryAliases(ShadowNexus, adminIds),
+            addSignalRepositoryAliases(ShadowNexus, senderIds)
         ])
-        const isBotAdmins = m.isGroup && [botNumber, EliteProTech.user?.id, EliteProTech.user?.lid]
+        const isBotAdmins = m.isGroup && [botNumber, ShadowNexus.user?.id, ShadowNexus.user?.lid]
             .some(id => adminIds.has(normalizeOwnerId(id)))
         const isAdmins = m.isGroup && [...senderIds].some(id => adminIds.has(id))
         const groupOwnerIds = getIdentitySet([groupMetadata?.owner, groupMetadata?.ownerPn])
-        await addSignalRepositoryAliases(EliteProTech, groupOwnerIds)
+        await addSignalRepositoryAliases(ShadowNexus, groupOwnerIds)
         const isGroupOwner = m.isGroup && [...senderIds].some(id => groupOwnerIds.has(id))
-        const cleanLid = EliteProTech.user?.lid ? EliteProTech.user.lid.replace(/:\d+/, '') : '';
-        const cleanId = EliteProTech.user?.id ? EliteProTech.user.id.replace(/:\d+/, '') : '';
+        const cleanLid = ShadowNexus.user?.lid ? ShadowNexus.user.lid.replace(/:\d+/, '') : '';
+        const cleanId = ShadowNexus.user?.id ? ShadowNexus.user.id.replace(/:\d+/, '') : '';
         const ownerIds = getIdentitySet([..._owner, cleanLid, cleanId])
-        await addSignalRepositoryAliases(EliteProTech, ownerIds)
+        await addSignalRepositoryAliases(ShadowNexus, ownerIds)
         const isCreator = [...senderIds].some(id => ownerIds.has(id)) || m.key?.fromMe === true
         
 const reply = (teks) => {
-    EliteProTech.sendMessage(
+    ShadowNexus.sendMessage(
         m.chat,
         { text: teks },
         { quoted: m }
@@ -223,36 +223,36 @@ const reply = (teks) => {
 };
 
 if (autoread) {
-    await EliteProTech.readMessages([m.key]).catch(() => {})
+    await ShadowNexus.readMessages([m.key]).catch(() => {})
 }
 
 if (global.autoTyping) {
-    await EliteProTech.sendPresenceUpdate('composing', from).catch(() => {})
+    await ShadowNexus.sendPresenceUpdate('composing', from).catch(() => {})
 }
 
 if (global.autoRecording) {
-    await EliteProTech.sendPresenceUpdate('recording', from).catch(() => {})
+    await ShadowNexus.sendPresenceUpdate('recording', from).catch(() => {})
 }
 
 /*
 // bot number online status, available = online, unavailable = offline
 if (autoOffline) {
-    await EliteProTech.sendPresenceUpdate('unavailable', from).catch(() => {})
+    await ShadowNexus.sendPresenceUpdate('unavailable', from).catch(() => {})
 }
 */
 
 if (global.autorecordtype) {
-    let eliterecordin = ['recording', 'composing']
-    let eliterecordinfinal = eliterecordin[Math.floor(Math.random() * eliterecordin.length)]
-    await EliteProTech.sendPresenceUpdate(eliterecordinfinal, from).catch(() => {})
+    let shadowrecordin = ['recording', 'composing']
+    let shadowrecordinfinal = shadowrecordin[Math.floor(Math.random() * shadowrecordin.length)]
+    await ShadowNexus.sendPresenceUpdate(shadowrecordinfinal, from).catch(() => {})
 }
 
-if (!EliteProTech.public) {
+if (!ShadowNexus.public) {
     if (!isCreator && !m.key.fromMe) return
 }
 
 if (autobio) {
-    EliteProTech.updateProfileStatus(
+    ShadowNexus.updateProfileStatus(
         `ᴇʟɪᴛᴇᴘʀᴏ ɪꜱ ɴᴏᴡ ᴀᴄᴛɪᴠᴇ ❯ ϙᴜᴏᴛᴇꜱ: ʏᴏᴜ ᴅᴏɴ'ᴛ ʜᴀᴠᴇ ᴛᴏ ʙᴇ ɢʀᴇᴀᴛ ᴛᴏ ꜱᴛᴀʀᴛ, ʙᴜᴛ ʏᴏᴜ ʜᴀᴠᴇ ᴛᴏ ꜱᴛᴀʀᴛ ᴛᴏ ʙᴇ ɢʀᴇᴀᴛ. 🚀`
     ).catch(() => {})
 }
@@ -282,13 +282,13 @@ m.message && m.isGroup
 switch (command) {
 case 'ping': {
     const start = performance.now()
-    try { await EliteProTech.sendMessage(m.chat, { react: { text: "🏓", key: m.key } }) } catch {}
+    try { await ShadowNexus.sendMessage(m.chat, { react: { text: "🏓", key: m.key } }) } catch {}
     const latency = Math.max(1, Math.round(performance.now() - start))
     const up = Math.floor(process.uptime())
     const uptime = `${Math.floor(up/86400)}d ${Math.floor(up%86400/3600)}h ${Math.floor(up%3600/60)}m ${up%60}s`
     const textPing = `🏓 *PONG!*\n\n⚡ *Speed:* ${latency} ms\n🤖 *Bot:* ${botname}\n⏱️ *Uptime:* ${uptime}\n✅ *Status:* Online\n\n🔗 *Pairing Site:*\n${global.pairingSite}`
     try {
-        await sendInteractiveMessage(EliteProTech, m.chat, {
+        await sendInteractiveMessage(ShadowNexus, m.chat, {
             text: textPing,
             footer: '🌑 SHADOW NEXUS ULTRA',
             interactiveButtons: [
@@ -297,7 +297,7 @@ case 'ping': {
             ]
         }, { quoted: m })
     } catch {
-        await EliteProTech.sendMessage(m.chat, { text: textPing }, { quoted: m })
+        await ShadowNexus.sendMessage(m.chat, { text: textPing }, { quoted: m })
     }
 }
 break
@@ -345,7 +345,7 @@ END:VCARD`
     const totalRam = (os.totalmem() / 1024 / 1024 / 1024).toFixed(2)
     const freeRam = (os.freemem() / 1024 / 1024 / 1024).toFixed(2)
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       text: `🤖 *${botname} is Alive!*
 *⌜ System Info ⌟*
 
@@ -360,7 +360,7 @@ END:VCARD`
         isForwarded: true,
         forwardedNewsletterMessageInfo: {
           newsletterJid: "120363432103697741@newsletter",
-          newsletterName: `ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`,
+          newsletterName: `ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`,
           serverMessageId: 1
         }
       }
@@ -376,7 +376,7 @@ case 'readmore': {
 	let [l, r] = text.split`|`
     if (!l) l = ''
     if (!r) r = ''
-    EliteProTech.sendMessage(m.chat, {text: l + readmore + r}, {quoted: m})
+    ShadowNexus.sendMessage(m.chat, {text: l + readmore + r}, {quoted: m})
 }
 			break
 			case 'define': 
@@ -391,7 +391,7 @@ Definition:* ${targetfine.data.list[0].definition
 Example:* ${targetfine.data.list[0].example
     .replace(/\[/g, "")
     .replace(/\]/g, "")}`
-   EliteProTech.sendMessage(m.chat,{text:reply},{quoted:m})
+   ShadowNexus.sendMessage(m.chat,{text:reply},{quoted:m})
 } catch (err) {
     console.log(err)
     return reply(`*${q}* isn't a valid text`)
@@ -405,7 +405,7 @@ if (!m.isGroup) return reply(mess.group)
 if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin)
 if (!isBotAdmins) return reply(mess.botAdmin)
 
-    const meta = await EliteProTech.groupMetadata(m.chat);
+    const meta = await ShadowNexus.groupMetadata(m.chat);
     const participants = meta.participants;
 
     let vcard = "";
@@ -417,7 +417,7 @@ if (!isBotAdmins) return reply(mess.botAdmin)
         let number = rawJid.split("@")[0];
         let waName;
         try {
-            waName = await EliteProTech.getName(rawJid);
+            waName = await ShadowNexus.getName(rawJid);
         } catch {
             waName = number;
         }
@@ -436,7 +436,7 @@ END:VCARD
     fs.writeFileSync(filePath, vcard.trim());
 
     await sleep(1500);
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
         m.chat,
         {
             document: fs.readFileSync(filePath),
@@ -457,7 +457,7 @@ let snTak = text.split(' ')[1] ? text.split(' ')[1] : 'Contact'
 let snContact = {
 	displayName: "Contact", contacts: [{displayName: snTak, vcard: "BEGIN:VCARD\nVERSION:3.0\nN:;"+snTak+";;;\nFN:"+snTak+"\nitem1.TEL;waid="+m.mentionedJid[0].split('@')[0]+":"+m.mentionedJid[0].split('@')[0]+"\nitem1.X-ABLabel:Mobile\nEND:VCARD"}]
 }
-EliteProTech.sendMessage(m.chat, {contacts: snContact}, {ephemeralExpiration: 86400})
+ShadowNexus.sendMessage(m.chat, {contacts: snContact}, {ephemeralExpiration: 86400})
 }
 //Contact tag
 break
@@ -470,32 +470,32 @@ let sngTak = text.split(' ')[1] ? text.split(' ')[1] : 'Contact'
 let sngContact = {
 	displayName: "Contact", contacts: [{displayName: sngTak, vcard: "BEGIN:VCARD\nVERSION:3.0\nN:;"+sngTak+";;;\nFN:"+sngTak+"\nitem1.TEL;waid="+m.mentionedJid[0].split('@')[0]+":"+m.mentionedJid[0].split('@')[0]+"\nitem1.X-ABLabel:Mobile\nEND:VCARD"}]
 }
-EliteProTech.sendMessage(m.chat, {contacts: sngContact, mentions: participants.map(a => a.id)}, {ephemeralExpiration: 86400})
+ShadowNexus.sendMessage(m.chat, {contacts: sngContact, mentions: participants.map(a => a.id)}, {ephemeralExpiration: 86400})
 }
 break
 case 'flux': {
     try {
         if (!q) return reply(`⚠️ Example: *${prefix + command} car*`)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎨', key: m.key }
         })
 
         const apiUrl = `https://omegatech-api.dixonomega.tech/api/ai/magicstudio?prompt=${encodeURIComponent(q)}`
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: apiUrl },
             caption: `✅ *Flux Image for:* ${q}`
         }, { quoted: m })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
     } catch (e) {
         console.error('Error generating flux image')
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -510,7 +510,7 @@ case 'tiktok': {
         )
     }
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "📥", key: m.key }
         });
 
@@ -545,10 +545,10 @@ case 'tiktok': {
                 "🎬 *TikTok Video*",
                 ...(details.length ? ["", ...details] : []),
                 "",
-                "> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*"
+                "> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*"
             ].join("\n");
 
-            return await EliteProTech.sendMessage(
+            return await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     video: { url: videoUrl },
@@ -572,9 +572,9 @@ case 'tiktok': {
 🎬 *Title:* ${first.title || "No title"}
 🕒 *Duration:* ${first.duration || "N/A"}s
 
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`;
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`;
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 video: { url: first.play },
@@ -594,7 +594,7 @@ case 'tiktokstalk': case 'tiktoksearch': {
     if (!text) return reply(`*Example:* ${prefix + command} username`);
     
     try {
-        await EliteProTech.sendMessage(m.chat, { react: { text: "🔍", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "🔍", key: m.key } });
         
         const apiUrl = `https://api.eliteprotech.site/search/tiktokstalk?username=${encodeURIComponent(text)}`;
         const { data } = await axios.get(apiUrl);
@@ -617,10 +617,10 @@ case 'tiktokstalk': case 'tiktoksearch': {
 ❤️ Hearts: ${user.hearts}
 🎥 Videos: ${user.videos}
 🔗 Profile: ${user.profileUrl}
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*
 `;
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: user.avatar },
             caption: userInfo
         }, { quoted: m });
@@ -632,10 +632,10 @@ case 'tiktokstalk': case 'tiktoksearch': {
     break;
 }
 case 'mediafire': {
-    if (!text) return reply(`*Example:* ${prefix + command} https://www.mediafire.com/file/rmpx6iv7kiboki3/ELITEPRO-master+(2).zip/file`);
+    if (!text) return reply(`*Example:* ${prefix + command} https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/archive/refs/heads/main.zip`);
     
     try {
-        await EliteProTech.sendMessage(m.chat, { react: { text: `📥`, key: m?.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: `📥`, key: m?.key } });
         
         const apiUrl = `https://api.eliteprotech.site/download/mediafire?url=${encodeURIComponent(text)}`;
         const { data } = await axios.get(apiUrl);
@@ -649,13 +649,13 @@ case 'mediafire': {
                 download
             } = data;
 
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     document: { url: download },
                     mimetype: mimetype || 'application/octet-stream',
                     fileName: filename || name || 'file',
-                    caption: `📦 *File Name:* ${name}\n📁 *Size:* ${size}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+                    caption: `📦 *File Name:* ${name}\n📁 *Size:* ${size}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
                 },
                 { quoted: m }
             );
@@ -701,9 +701,9 @@ case 'wallpaper': {
     const selectedImages = randomIndexes.map(i => imageUrls[i]);
     
     for (let i = 0; i < selectedImages.length; i++) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         image: { url: selectedImages[i] },
-        caption: `🎨 *Wallpaper Search*\n\n📄 Search: "${text}"\n🖼 Wallpaper ${i + 1}/${maxResults}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`,
+        caption: `🎨 *Wallpaper Search*\n\n📄 Search: "${text}"\n🖼 Wallpaper ${i + 1}/${maxResults}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`,
       }, { quoted: m });
     }
   } catch (error) {
@@ -729,12 +729,12 @@ case 'getpp': {
     } else if (m.isGroup) {
         let groupPP;
         try {
-            groupPP = await EliteProTech.profilePictureUrl(m.chat, 'image');
+            groupPP = await ShadowNexus.profilePictureUrl(m.chat, 'image');
         } catch {
             groupPP = defaultPP;
         }
         
-        return await EliteProTech.sendMessage(m.chat, {
+        return await ShadowNexus.sendMessage(m.chat, {
             image: { url: groupPP },
             caption: `*Group Profile Picture*`
         }, { quoted: m });
@@ -742,12 +742,12 @@ case 'getpp': {
     
     let pp;
     try {
-        pp = await EliteProTech.profilePictureUrl(target, 'image');
+        pp = await ShadowNexus.profilePictureUrl(target, 'image');
     } catch {
         pp = defaultPP;
     }
     
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         image: { url: pp },
         caption: `*@${target.split('@')[0]} profile picture*`,
         mentions: [target]
@@ -765,7 +765,7 @@ case 'getgrouppp': case 'groupprofile': {
     if (input.includes('chat.whatsapp.com/')) {
         const inviteCode = input.split('chat.whatsapp.com/')[1];
         try {
-            const groupInfo = await EliteProTech.groupGetInviteInfo(inviteCode);
+            const groupInfo = await ShadowNexus.groupGetInviteInfo(inviteCode);
             groupJid = groupInfo.id;
         } catch {
             return reply('Invalid or expired group link.');
@@ -778,20 +778,20 @@ case 'getgrouppp': case 'groupprofile': {
     
     let groupPP;
     try {
-        groupPP = await EliteProTech.profilePictureUrl(groupJid, 'image');
+        groupPP = await ShadowNexus.profilePictureUrl(groupJid, 'image');
     } catch {
         groupPP = defaultPP;
     }
     
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         image: { url: groupPP },
         caption: `*Group Profile Picture*`
     }, { quoted: m });
 }
 break
 case 'quotes':
-const quoteelitey = await axios.get(`https://favqs.com/api/qotd`)
-        const textquotes = `*Quote:* ${quoteelitey.data.quote.body}\n\nAuthor:* ${quoteelitey.data.quote.author}`
+const quoteshadowy = await axios.get(`https://favqs.com/api/qotd`)
+        const textquotes = `*Quote:* ${quoteshadowy.data.quote.body}\n\nAuthor:* ${quoteshadowy.data.quote.author}`
 return reply(textquotes)
 break
 case 'fact': {
@@ -803,7 +803,7 @@ case 'play':
 case 'ytmp3': {
     if (!text) return reply(`*Example:* ${prefix + command} Faded by Alan Walker`);
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎵', key: m.key }
         });
         const ytRegex = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/i;
@@ -815,7 +815,7 @@ case 'ytmp3': {
             const search = await yts(text);
             video = search.videos[0];
             if (!video) {
-                await EliteProTech.sendMessage(m.chat, {
+                await ShadowNexus.sendMessage(m.chat, {
                     react: { text: '❌', key: m.key }
                 });
                 return reply(`*No results found for:* ${text}`);
@@ -824,7 +824,7 @@ case 'ytmp3': {
         }
         if (video) {
             const body = `╭━━━━━━━━━
-┃ *ELITEPRO MUSIC - DOWNLOADER*
+┃ *SHADOW NEXUS ULTRA MUSIC - DOWNLOADER*
 
 > *ᴛɪᴛʟᴇ:* ${video.title}
 
@@ -836,8 +836,8 @@ case 'ytmp3': {
 
 ┃ *Enjoy your music®*
 ╰━━━━━━━━━━━━━━━━━━┈⊷
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`;
-            await EliteProTech.sendMessage(m.chat, {
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`;
+            await ShadowNexus.sendMessage(m.chat, {
                 image: { url: video.thumbnail },
                 caption: body
             }, { quoted: m });
@@ -847,12 +847,12 @@ case 'ytmp3': {
             timeout: 120000
         });
         if (!data?.status || !data?.download?.downloadUrl) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: '❌', key: m.key }
             });
             return reply('*❌ Failed to fetch the song! Try again later.*');
         }
-        const title = data.download.title || video?.title || 'ElitePro Music';
+        const title = data.download.title || video?.title || 'SHADOW NEXUS ULTRA Music';
         const fileName = `${title.replace(/[\\/:*?"<>|]/g, '')}.mp3`;
         const audioResponse = await axios.get(data.download.downloadUrl, {
             responseType: 'arraybuffer',
@@ -861,18 +861,18 @@ case 'ytmp3': {
             maxBodyLength: 50 * 1024 * 1024
         });
         const audioBuffer = Buffer.from(audioResponse.data);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             audio: audioBuffer,
             mimetype: 'audio/mpeg',
             fileName,
             ptt: false
         }, { quoted: m });
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         });
     } catch (error) {
         console.error('Play command error:', error);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '⚠️', key: m.key }
         });
         return reply('_*An error occurred while downloading the song.*_');
@@ -884,7 +884,7 @@ case 'ytmp4': {
     if (!text) return reply(`*Example:* ${prefix + command} Faded by Alan Walker`);
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `📽️`, key: m.key }
         });
 
@@ -914,7 +914,7 @@ case 'ytmp4': {
             videoThumb = video.thumbnail;
 
             const info = `╭━━━━━━━━━\n` +
-                `┃ *ELITEPRO VIDEO - DOWNLOADER*\n\n` +
+                `┃ *SHADOW NEXUS ULTRA VIDEO - DOWNLOADER*\n\n` +
                 `> *ᴛɪᴛʟᴇ:* ${video.title}\n\n` +
                 `┃ *ᴠɪᴇᴡꜱ:* ${video.views}\n` +
                 `┃ *ᴅᴜʀᴀᴛɪᴏɴ:* ${video.timestamp}\n` +
@@ -924,7 +924,7 @@ case 'ytmp4': {
                 `╰━━━━━━━━━━━━━━━━━━┈⊷\n` +
                 `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇᴘʀᴏ-ᴛᴇᴄʜ©*`;
 
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 image: { url: video.thumbnail },
                 caption: info
             }, { quoted: m });
@@ -938,20 +938,20 @@ case 'ytmp4': {
             return reply('❌ Failed to fetch video download link. Please try again later.');
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             video: { url: data.download },
             mimetype: 'video/mp4',
-            caption: `🎬 *${data.title || videoTitle || "YouTube Video"}*\n> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`
+            caption: `🎬 *${data.title || videoTitle || "YouTube Video"}*\n> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`
         }, { quoted: m });
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `✅`, key: m.key }
         });
 
     } catch (error) {
         console.error(error);
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `❌`, key: m.key }
         });
 
@@ -963,14 +963,14 @@ case 'anime': {
   if (!text) return reply(`*Example*: ${prefix + command} Anime`);
   
   try {
-    await EliteProTech.sendMessage(m.chat, { react: { text: `🎨`, key: m.key } });
+    await ShadowNexus.sendMessage(m.chat, { react: { text: `🎨`, key: m.key } });
     
     const apiUrlForImages = `https://img.hazex.workers.dev/?prompt=${encodeURIComponent(text)}`;
     
     // Generate and send 5 images
-    const footer = "\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*";
+    const footer = "\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*";
     for (let i = 0; i < 5; i++) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         image: { url: apiUrlForImages }, // URL is already constructed
         caption: footer
       }, { quoted: m });
@@ -1005,7 +1005,7 @@ case 'chatgpt': {
             return reply(`Hi ${pushname || 'there'} 👋\nReply to a message or type a question.`);
         }
         const sender = m.sender;
-        const msg = await EliteProTech.sendMessage(
+        const msg = await ShadowNexus.sendMessage(
             m.chat,
             {
                 text: `✦ Generating response @${sender.split('@')[0]}...`,
@@ -1018,7 +1018,7 @@ case 'chatgpt': {
             timeout: 60000
         });
         if (!data?.success || !data?.text) {
-            return await EliteProTech.sendMessage(
+            return await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     text: '❌ AI failed to generate a response.',
@@ -1027,7 +1027,7 @@ case 'chatgpt': {
             );
         }
         const finalText = data.text;
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 text: finalText,
@@ -1053,7 +1053,7 @@ case 'lyrics': {
         
         const song = data.result[0];
         const caption = `🎵 *${song.trackName || song.name}*\n👤 Artist: ${song.artistName}\n💿 Album: ${song.albumName}\n\n📜 *Lyrics:*\n${song.plainLyrics}`;
-        await EliteProTech.sendMessage(from, {
+        await ShadowNexus.sendMessage(from, {
             text: caption
         });
         
@@ -1076,9 +1076,9 @@ case 'truth': {
       const truthQuestion = response.data.question;
 
 
-      EliteProTech.sendMessage(from, {
+      ShadowNexus.sendMessage(from, {
         image: { url: imagePath },
-        caption: `${userTag}, you chose *TRUTH*!\n\n*Question:* ${truthQuestion}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`,
+        caption: `${userTag}, you chose *TRUTH*!\n\n*Question:* ${truthQuestion}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`,
         mentions: [m.sender],
       }, { quoted: m });
     } else {
@@ -1100,7 +1100,7 @@ case 'truth': {
 case 'yts':
 case 'ytsearch': {
     if (!text) return reply(`❌ Example: ${prefix + command} Alan Walker Alone`);
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: "⏳", key: m.key }
     });
     try {
@@ -1121,7 +1121,7 @@ case 'ytsearch': {
 
 `;
         }
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 image: {
@@ -1133,12 +1133,12 @@ case 'ytsearch': {
                 quoted: m
             }
         );
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         });
     } catch (err) {
         console.error("YTS Error:", err);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "❌", key: m.key }
         });
         reply(`❌ Error fetching results:\n${err.message}`);
@@ -1166,13 +1166,13 @@ case 'tiny': case 'shorturl': {
     console.log('API Response:', response.data);
     
     // Send the shortened URL as a message
-    await EliteProTech.sendMessage(from, {
+    await ShadowNexus.sendMessage(from, {
       text: `Here is your shortened URL: ${response.data}`,
     }, { quoted: m });
     
   } catch (error) {
     console.error('Error shortening URL:', error.message);
-    await EliteProTech.sendMessage(from, {
+    await ShadowNexus.sendMessage(from, {
       text: 'Error shortening URL. Please check the URL format or try again later.',
     }, { quoted: m });
   }
@@ -1196,20 +1196,20 @@ case 'google': {
       tex += `🪧 *Title:* ${data.items[i].title}\n🖥 *Description:* ${data.items[i].snippet}\n🌐 *Link:* ${data.items[i].link}\n\n`;
     }
     
-    await EliteProTech.sendMessage(from, {
+    await ShadowNexus.sendMessage(from, {
       text: tex.trim(),
     }, { quoted: m });
     
   } catch (error) {
     console.error('Error occurred:', error);
-    await EliteProTech.sendMessage(from, {
+    await ShadowNexus.sendMessage(from, {
       text: '❌ Something went wrong with the Google search.',
     }, { quoted: m });
   }
   break;
 }
 case 'gitclone': {
-    if (!args[0]) return reply(`*Usage:* ${prefix}${command} https://github.com/EliteProTech/ELITE-PRO-V1`)
+    if (!args[0]) return reply(`*Usage:* ${prefix}${command} https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA`)
     if (!isUrl(args[0]) || !args[0].includes('github.com')) return reply(`Invalid GitHub link.`)
     
     try {
@@ -1226,7 +1226,7 @@ case 'gitclone': {
         // Fallback filename in case HEAD fails
         const filename = `${repo}.zip`
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             document: { url: zipUrl },
             fileName: filename,
             mimetype: 'application/zip'
@@ -1343,21 +1343,21 @@ case 'loli': {
   let baseUrl = 'https://weeb-api.vercel.app/'
   const response = await fetch(baseUrl + command)
   const imageBuffer = await response.buffer() // Get the image data as a buffer
-  EliteProTech.sendMessage(m.chat, { image: imageBuffer, caption: `Random ${command} for you!✨` }, { quoted: m })
+  ShadowNexus.sendMessage(m.chat, { image: imageBuffer, caption: `Random ${command} for you!✨` }, { quoted: m })
 }
 break
 case 'waifu': {
   let baseUrl = 'https://weeb-api.vercel.app/'
   const response = await fetch(baseUrl + command)
   const imageBuffer = await response.buffer() // Get the image data as a buffer
-  EliteProTech.sendMessage(m.chat, { image: imageBuffer, caption: `Random ${command} for you!✨` }, { quoted: m })
+  ShadowNexus.sendMessage(m.chat, { image: imageBuffer, caption: `Random ${command} for you!✨` }, { quoted: m })
 }
 break
 case 'neko': {
   let baseUrl = 'https://weeb-api.vercel.app/'
   const response = await fetch(baseUrl + command)
   const imageBuffer = await response.buffer() // Get the image data as a buffer
-  EliteProTech.sendMessage(m.chat, { image: imageBuffer, caption: `Random ${command} for you!✨` }, { quoted: m })
+  ShadowNexus.sendMessage(m.chat, { image: imageBuffer, caption: `Random ${command} for you!✨` }, { quoted: m })
 } 
 break
 case 'ssweb':
@@ -1370,30 +1370,30 @@ case 'screenshot': {
         url = 'https://' + url
     }
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: '🖼️', key: m.key }
     })
 
     try {
         const apiUrl = `https://api.eliteprotech.site/tools/ssweb?url=${encodeURIComponent(url)}`
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 image: { url: apiUrl },
-                caption: `*Screenshot captured successfully.*\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ*`
+                caption: `*Screenshot captured successfully.*\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ*`
             },
             { quoted: m }
         )
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
     } catch (error) {
         console.log('SSWeb error:', error.message)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -1420,19 +1420,19 @@ case 'vv': {
         const caption = quotedMsg.text || quotedMsg.caption || '';
         
         if (/image/.test(mime)) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 image: media,
                 caption: `${caption}`
             }, { quoted: m });
             
         } else if (/video/.test(mime)) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 video: media,
                 caption: `${caption}`
             }, { quoted: m });
             
         } else if (/audio/.test(mime)) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 audio: media,
                 mimetype: 'audio/mp4'
             }, { quoted: m });
@@ -1451,9 +1451,9 @@ case 'vvdm': {
     if (!m.quoted) return reply(`⚠️ Please reply to a *view-once* image, video, or audio.`);
     
     try {
-        const ownerNumber = EliteProTech.user.id.split(':')[0] + '@s.whatsapp.net';
+        const ownerNumber = ShadowNexus.user.id.split(':')[0] + '@s.whatsapp.net';
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "👄", key: m.key }
         });
         
@@ -1471,19 +1471,19 @@ case 'vvdm': {
         
         // Send media directly to OWNER’s DM instead of user
         if (/image/.test(mime)) {
-            await EliteProTech.sendMessage(ownerNumber, {
+            await ShadowNexus.sendMessage(ownerNumber, {
                 image: media,
                 caption: `${caption}`
             }, { quoted: m });
             
         } else if (/video/.test(mime)) {
-            await EliteProTech.sendMessage(ownerNumber, {
+            await ShadowNexus.sendMessage(ownerNumber, {
                 video: media,
                 caption: `${caption}`
             }, { quoted: m });
             
         } else if (/audio/.test(mime)) {
-            await EliteProTech.sendMessage(ownerNumber, {
+            await ShadowNexus.sendMessage(ownerNumber, {
                 audio: media,
                 mimetype: 'audio/mp4',
                 ptt: false,
@@ -1495,13 +1495,13 @@ case 'vvdm': {
         }
         
         // React ✅ after success
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         });
         
     } catch (error) {
         console.error("Error opening view-once message:", error);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "❌", key: m.key }
         });
     }
@@ -1510,7 +1510,7 @@ break
 case 'song': {
     if (!text) return reply(`*Example*: ${prefix + command} Faded by Alan Walker or YouTube URL`);
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `🎶`, key: m.key }
         });
         let videoUrl;
@@ -1542,7 +1542,7 @@ case 'song': {
                 }
             });
             const audioBuffer = Buffer.from(response.data);
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 document: audioBuffer,
                 fileName: filename,
                 mimetype: 'audio/mpeg',
@@ -1552,7 +1552,7 @@ case 'song': {
                     isForwarded: true
                 }
             }, { quoted: m });
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: `✅`, key: m.key }
             });
         } else {
@@ -1560,7 +1560,7 @@ case 'song': {
         }
     } catch (error) {
         console.error('Song Downloader Error:', error);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `❌`, key: m.key }
         });
         reply(`❌ An error occurred while downloading.`);
@@ -1569,14 +1569,14 @@ case 'song': {
 }
 case 'animeavatar': {
     waifudd = await axios.get(`https://nekos.life/api/v2/img/avatar`)
-    await EliteProTech.sendMessage(m.chat, { image: { url: waifudd.data.url }, caption: mess.success }, { quoted: m }).catch(err => {
+    await ShadowNexus.sendMessage(m.chat, { image: { url: waifudd.data.url }, caption: mess.success }, { quoted: m }).catch(err => {
       return ('Error!')
     })
   }
   break
   case '8ballpool': {
     waifudd = await axios.get(`https://nekos.life/api/v2/img/8ball`)
-    await EliteProTech.sendMessage(m.chat, { image: { url: waifudd.data.url }, caption: mess.success }, { quoted: m }).catch(err => {
+    await ShadowNexus.sendMessage(m.chat, { image: { url: waifudd.data.url }, caption: mess.success }, { quoted: m }).catch(err => {
       return ('Error!')
     })
   }  
@@ -1584,55 +1584,55 @@ break
 case 'stickkill': {
   axios.get(`https://api.waifu.pics/sfw/kill`)
   .then(({ data }) => {
-    EliteProTech.sendImageAsSticker(from, data.url, m, { packname: global.packname, author: global.author })
+    ShadowNexus.sendImageAsSticker(from, data.url, m, { packname: global.packname, author: global.author })
   })
 }  
 break
 case 'animeblush':{
  waifudd = await axios.get(`https://waifu.pics/api/sfw/blush`)       
-            await EliteProTech.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
+            await ShadowNexus.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
                     return('Error!')
                 })
                 }
 break
 case 'animewave':{
  waifudd = await axios.get(`https://waifu.pics/api/sfw/wave`)       
-            await EliteProTech.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
+            await ShadowNexus.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
                     return('Error!')
                 })
                 }
 break
 case 'animesmile':{
  waifudd = await axios.get(`https://waifu.pics/api/sfw/smile`)       
-            await EliteProTech.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
+            await ShadowNexus.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
                     return('Error!')
                 })
                 }
 break
 case 'animepoke':{
  waifudd = await axios.get(`https://waifu.pics/api/sfw/poke`)       
-            await EliteProTech.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
+            await ShadowNexus.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
                     return('Error!')
                 })
                 }
 break
 case 'animewink':{
  waifudd = await axios.get(`https://waifu.pics/api/sfw/wink`)       
-            await EliteProTech.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
+            await ShadowNexus.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
                     return('Error!')
                 })
                 }
 break
 case 'animebonk':{
  waifudd = await axios.get(`https://waifu.pics/api/sfw/bonk`)       
-            await EliteProTech.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
+            await ShadowNexus.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
                     return('Error!')
                 })
                 }
 break
 case 'animebully':{
  waifudd = await axios.get(`https://waifu.pics/api/sfw/bully`)       
-            await EliteProTech.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
+            await ShadowNexus.sendMessage(m.chat, { image: { url:waifudd.data.url} , caption: mess.success}, { quoted:m }).catch(err => {
                     return('Error!')
                 })
                 }
@@ -1696,7 +1696,7 @@ break
 case 'quran': {
     if (!text) return reply(`🕌 Please enter surah number or name.\n\nExample: ${prefix + command} 1`)
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: '🕌', key: m.key }
     })
 
@@ -1744,7 +1744,7 @@ ${translatedTafsirEnglish.text}`
         await reply(quranSurah)
 
         if (json.data.recitation?.full) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 audio: { url: json.data.recitation.full },
                 mimetype: 'audio/mpeg',
                 ptt: false,
@@ -1752,14 +1752,14 @@ ${translatedTafsirEnglish.text}`
             }, { quoted: m })
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
     } catch (error) {
         console.log('Quran error:', error.message)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -1776,7 +1776,7 @@ ${translatedTafsirEnglish.text}`
 *Group Admins:*
 ${listAdmin}
 `.trim()
-    EliteProTech.sendMessage(m.chat, { text: text, mentions: [...groupAdmins.map(v => v.id), owner] }, { quoted: m })
+    ShadowNexus.sendMessage(m.chat, { text: text, mentions: [...groupAdmins.map(v => v.id), owner] }, { quoted: m })
   }  
 break
 case 'statusd':
@@ -1788,7 +1788,7 @@ case 'save': {
         let caption = m.quoted.text || m.quoted.caption || '';
         
         // React ⏳ (processing started)
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "💱", key: m.key }
         });
         
@@ -1797,21 +1797,21 @@ case 'save': {
             let media = await m.quoted.download();
             
             if (/image/.test(mime)) {
-                await EliteProTech.sendMessage(m.sender, {
+                await ShadowNexus.sendMessage(m.sender, {
                     image: media,
-                    caption: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+                    caption: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
                 }, { quoted: m });
             } else if (/video/.test(mime)) {
-                await EliteProTech.sendMessage(m.sender, {
+                await ShadowNexus.sendMessage(m.sender, {
                     video: media,
-                    caption: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+                    caption: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
                 }, { quoted: m });
             } else if (/audio/.test(mime)) {
-                await EliteProTech.sendMessage(m.sender, {
+                await ShadowNexus.sendMessage(m.sender, {
                     audio: media,
                     mimetype: 'audio/mp4',
                     ptt: false,
-                    caption: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+                    caption: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
                 }, { quoted: m });
             } else {
                 return reply(`⚠️ Unsupported status type.`);
@@ -1819,15 +1819,15 @@ case 'save': {
             
         } else if (caption) {
             // Handle text-only status
-            await EliteProTech.sendMessage(m.sender, {
-                text: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+            await ShadowNexus.sendMessage(m.sender, {
+                text: `${caption}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
             }, { quoted: m });
         } else {
             return reply(`⚠️ This status has no media or text.`);
         }
         
         // React ✅ (success)
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         });
         
@@ -1835,7 +1835,7 @@ case 'save': {
         console.error("Error processing status:", error);
         
         // React ❌ (failure)
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "❌", key: m.key }
         });
     }
@@ -1860,7 +1860,7 @@ case 'tts': {
 
         const voice = await toPTT(Buffer.from(res.data), 'mp3')
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 audio: voice,
@@ -1901,7 +1901,7 @@ case 'sps': {
     })
 
     // send with thumbnail of first result
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       image: { url: results[0].imageUrl },
       caption: teks
     }, { quoted: m })
@@ -1919,7 +1919,7 @@ case 'splay': {
             return reply(`⚠️ Example:\n${prefix + command} alan walker alone\n${prefix + command} https://open.spotify.com/track/...`)
         }
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎧', key: m.key }
         })
 
@@ -1947,7 +1947,7 @@ case 'splay': {
         const meta = data.data.metadata
         const downloadUrl = data.data.download
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             audio: { url: downloadUrl },
             mimetype: 'audio/mpeg',
             fileName: `${meta.title}.mp3`,
@@ -1963,7 +1963,7 @@ case 'splay': {
             }
         }, { quoted: m })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
@@ -2121,8 +2121,8 @@ if (!antilinkData[m.chat]) {
 }
 
 if (!args[0]) {
-    return EliteProTech.sendMessage(m.chat, {
-        image: elitepropic,
+    return ShadowNexus.sendMessage(m.chat, {
+        image: shadowpic,
         caption: `⿻ *ANTILINK SETTINGS*
 
 🔘 Status: *${antilinkData[m.chat].enabled ? 'ON' : 'OFF'}*
@@ -2147,8 +2147,8 @@ if (args[0].toLowerCase() === 'on') {
         JSON.stringify(antilinkData, null, 2)
     )
 
-    return EliteProTech.sendMessage(m.chat, {
-        image: elitepropic,
+    return ShadowNexus.sendMessage(m.chat, {
+        image: shadowpic,
         caption: `✅ *ANTILINK ENABLED*
 
 ╭───────────────━⊷
@@ -2170,8 +2170,8 @@ if (args[0].toLowerCase() === 'off') {
         JSON.stringify(antilinkData, null, 2)
     )
 
-    return EliteProTech.sendMessage(m.chat, {
-        image: elitepropic,
+    return ShadowNexus.sendMessage(m.chat, {
+        image: shadowpic,
         caption: '🔄 *ANTILINK DISABLED!*\n\nLinks are now allowed in this group.'
     }, { quoted: m })
 }
@@ -2190,8 +2190,8 @@ if (args[0].toLowerCase() === 'action' && args[1]) {
         JSON.stringify(antilinkData, null, 2)
     )
 
-    return EliteProTech.sendMessage(m.chat, {
-        image: elitepropic,
+    return ShadowNexus.sendMessage(m.chat, {
+        image: shadowpic,
         caption: `⚙️ *ANTILINK ACTION UPDATED*
 
 New Action: *${action.toUpperCase()}*`
@@ -2298,7 +2298,7 @@ try {
     
     // Send messages to the current batch
     await Promise.all(batch.map(participant =>
-      EliteProTech.sendMessage(participant, { text: `*GROUP BROADCAST*\n*Message:* ${message}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`})
+      ShadowNexus.sendMessage(participant, { text: `*GROUP BROADCAST*\n*Message:* ${message}\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`})
     ));
     
     // Add a delay before the next batch
@@ -2336,7 +2336,7 @@ if (!isBotAdmins) return reply(mess.botAdmin)
       // Demote admin participants with a delay
       for (let i = 0; i < adminParticipants.length; i++) {
         let participant = adminParticipants[i];
-        await EliteProTech.groupParticipantsUpdate(m.chat, [participant], 'demote');
+        await ShadowNexus.groupParticipantsUpdate(m.chat, [participant], 'demote');
         demotedCount++;
         
         // Add a 1-second delay before the next demotion
@@ -2368,7 +2368,7 @@ if (!isBotAdmins) return reply(mess.botAdmin)
       let successCount = 0;
       for (let i = 0; i < nonAdmins.length; i++) {
         let participant = nonAdmins[i];
-        await EliteProTech.groupParticipantsUpdate(m.chat, [participant], 'promote');
+        await ShadowNexus.groupParticipantsUpdate(m.chat, [participant], 'promote');
         successCount++;
         
         // Add a 1-second delay before the next promotion
@@ -2387,7 +2387,7 @@ case 'kickall': {
   if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin)
   if (!isBotAdmins) return reply(mess.botAdmin)
 
-  const botJid = EliteProTech.user.id.split(':')[0] + '@s.whatsapp.net'
+  const botJid = ShadowNexus.user.id.split(':')[0] + '@s.whatsapp.net'
   const senderJid = m.sender
 
   let participantsToRemove = groupMetadata.participants
@@ -2404,7 +2404,7 @@ case 'kickall': {
     let removedCount = 0
 
     for (let jid of participantsToRemove) {
-      await EliteProTech.groupParticipantsUpdate(m.chat, [jid], 'remove')
+      await ShadowNexus.groupParticipantsUpdate(m.chat, [jid], 'remove')
       removedCount++
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
@@ -2432,7 +2432,7 @@ reply(`🔄 Adding ${numbers.length} members to the group...`)
 for (let number of numbers) {
   let jid = number + '@s.whatsapp.net'
   try {
-    await EliteProTech.groupParticipantsUpdate(m.chat, [jid], 'add')
+    await ShadowNexus.groupParticipantsUpdate(m.chat, [jid], 'add')
     addedCount++
     await new Promise(resolve => setTimeout(resolve, 1000)) // 1s delay
   } catch (err) {
@@ -2443,7 +2443,7 @@ for (let number of numbers) {
 reply(`✅ Added: ${addedCount}\n❌ Failed: ${failed.length > 0 ? failed.join(', ') : 'None'}`)
 break
 case 'pinterest': {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: "📌", key: m.key }
     });
 
@@ -2462,7 +2462,7 @@ case 'pinterest': {
             }
             const media = res.media;
             if (media.video) {
-                await EliteProTech.sendMessage(
+                await ShadowNexus.sendMessage(
                     m.chat,
                     {
                         video: { url: media.video },
@@ -2470,19 +2470,19 @@ case 'pinterest': {
                         caption:
                             `🎬 *Pinterest Video Downloaded!*\n` +
                             `📺 *Resolution:* ${media.resolution || "Original"}\n` +
-                            `> *Powered by ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ*`
+                            `> *Powered by ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ*`
                     },
                     { quoted: m }
                 );
             } else if (media.thumbnail) {
-                await EliteProTech.sendMessage(
+                await ShadowNexus.sendMessage(
                     m.chat,
                     {
                         image: { url: media.thumbnail },
                         caption:
                             `🖼️ *Pinterest Image Downloaded!*\n` +
                             `📺 *Resolution:* ${media.resolution || "Original"}\n` +
-                            `> *Powered by ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ*`
+                            `> *Powered by ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ*`
                     },
                     { quoted: m }
                 );
@@ -2516,7 +2516,7 @@ case 'pinterest': {
                                 image: Buffer.from(response.data)
                             },
                             {
-                                upload: EliteProTech.waUploadToServer
+                                upload: ShadowNexus.waUploadToServer
                             }
                         )
                     ).imageMessage;
@@ -2533,7 +2533,7 @@ case 'pinterest': {
                                 `👤 ${pin.uploader?.full_name || "Unknown"}`
                         },
                         footer: {
-                            text: 'ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ'
+                            text: 'ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ'
                         },
                         nativeFlowMessage: {
                             buttons: [
@@ -2581,11 +2581,11 @@ case 'pinterest': {
                     }
                 },
                 {
-                    userJid: EliteProTech.user.id,
+                    userJid: ShadowNexus.user.id,
                     quoted: m
                 }
             );
-            await EliteProTech.relayMessage(
+            await ShadowNexus.relayMessage(
                 m.chat,
                 msg.message,
                 {
@@ -2632,8 +2632,8 @@ case 'flirt': {
             return reply("❌ Failed to fetch a flirt line. Try again later.");
         }
         
-        await EliteProTech.sendMessage(m.chat, {
-            text: `💘 *Flirty Line:*\n\n${res.result}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ*`
+        await ShadowNexus.sendMessage(m.chat, {
+            text: `💘 *Flirty Line:*\n\n${res.result}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ*`
         }, { quoted: m });
         
     } catch (err) {
@@ -2667,9 +2667,9 @@ case 'hdwallpaper': {
             let imgRes = await fetch(imageUrl);
             let buffer = await imgRes.buffer();
             
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 image: buffer,
-                caption: `🖼️ *Wallpaper Result ${i + 1}/5*\n\n📌 *Type:* ${type}\n🔍 *Query:* ${text}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ*`
+                caption: `🖼️ *Wallpaper Result ${i + 1}/5*\n\n📌 *Type:* ${type}\n🔍 *Query:* ${text}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ*`
             }, { quoted: m });
         }
         
@@ -2694,8 +2694,8 @@ case 'lyrics': {
         
         let { title, lyrics } = res.result;
         
-        await EliteProTech.sendMessage(m.chat, {
-            text: `🎶 *Lyrics Found!*\n\n🎤 *Title:* ${title}\n\n📝 *Lyrics:*\n${lyrics}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ*`
+        await ShadowNexus.sendMessage(m.chat, {
+            text: `🎶 *Lyrics Found!*\n\n🎤 *Title:* ${title}\n\n📝 *Lyrics:*\n${lyrics}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ*`
         }, { quoted: m });
         
     } catch (err) {
@@ -2708,7 +2708,7 @@ case 'clearchat': {
     if (!isCreator) return reply(mess.owner)
     
     try {
-        await EliteProTech.chatModify({
+        await ShadowNexus.chatModify({
             delete: true,
             lastMessages: [
                 {
@@ -2732,7 +2732,7 @@ case 'img': {
             'Example:\n.img cat'
         )
     }
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: '⏳', key: m.key }
     })
     const res = await axios.get(
@@ -2743,7 +2743,7 @@ case 'img': {
         !Array.isArray(res.data.results) ||
         !res.data.results.length
     ) {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
         return reply('❌ No images found.')
@@ -2763,7 +2763,7 @@ case 'img': {
                         image: Buffer.from(response.data)
                     },
                     {
-                        upload: EliteProTech.waUploadToServer
+                        upload: ShadowNexus.waUploadToServer
                     }
                 )
             ).imageMessage
@@ -2780,7 +2780,7 @@ case 'img': {
                 },
 
                 footer: {
-                    text: 'ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ'
+                    text: 'ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ'
                 },
 
                 nativeFlowMessage: {
@@ -2802,7 +2802,7 @@ case 'img': {
     const validCards = cards.filter(Boolean)
 
     if (!validCards.length) {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
         return reply('❌ Failed to process images.')
@@ -2833,11 +2833,11 @@ case 'img': {
             }
         },
         {
-            userJid: EliteProTech.user.id,
+            userJid: ShadowNexus.user.id,
             quoted: m
         }
     )
-    await EliteProTech.relayMessage(
+    await ShadowNexus.relayMessage(
         m.chat,
         msg.message,
         {
@@ -2868,7 +2868,7 @@ case 'img': {
             ]
         }
     )
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: {
             text: '✅',
             key: m.key
@@ -2878,7 +2878,7 @@ case 'img': {
 }
 case 'removebg': {
   try {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '⏳', key: m.key }
     });
 
@@ -2889,11 +2889,11 @@ case 'removebg': {
       const mime = quotedMsg?.mimetype || '';
 
       if (/image/.test(mime)) {
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        imgUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        imgUrl = await uploadToShadowTempUrl(mediaPath);
         fs.unlinkSync(mediaPath);
       } else {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
           react: { text: '❌', key: m.key }
         });
         return reply(
@@ -2903,7 +2903,7 @@ case 'removebg': {
     }
 
     if (!imgUrl) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply(
@@ -2916,13 +2916,13 @@ case 'removebg': {
     const data = response.data;
 
     if (!data?.success || !data?.result) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply('❌ Failed to remove background.');
     }
 
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         image: { url: data.result },
@@ -2931,13 +2931,13 @@ case 'removebg': {
       { quoted: m }
     );
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '✅', key: m.key }
     });
 
   } catch (error) {
     console.error(error);
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '❌', key: m.key }
     });
     reply('❌ Error occurred while removing background.');
@@ -2953,8 +2953,8 @@ case 'img2txt': {
       const quotedMsg = m.quoted.message || m.quoted.msg || m.quoted;
       const mime = quotedMsg?.mimetype || '';
       if (/image/.test(mime)) {
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        imgUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        imgUrl = await uploadToShadowTempUrl(mediaPath);
         fs.unlinkSync(mediaPath);
       } else {
         return reply(
@@ -2980,7 +2980,7 @@ case 'img2txt': {
     const ocrText = json.text;
 
     await sendInteractiveMessage(
-      EliteProTech,
+      ShadowNexus,
       m.chat,
       {
         text: `✅ *OCR Result:*\n\n${ocrText}`,
@@ -3005,7 +3005,7 @@ case 'img2txt': {
 }
 case 'wasted': {
   try {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '⏳', key: m.key }
     });
 
@@ -3016,11 +3016,11 @@ case 'wasted': {
       const mime = quotedMsg?.mimetype || '';
 
       if (/image/.test(mime)) {
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        imgUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        imgUrl = await uploadToShadowTempUrl(mediaPath);
         fs.unlinkSync(mediaPath);
       } else {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
           react: { text: '❌', key: m.key }
         });
         return reply(
@@ -3030,7 +3030,7 @@ case 'wasted': {
     }
 
     if (!imgUrl) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply(
@@ -3043,13 +3043,13 @@ case 'wasted': {
     const data = response.data;
 
     if (!data?.success || !data?.url) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply('❌ Failed to generate wasted image.');
     }
 
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         image: { url: data.url },
@@ -3058,13 +3058,13 @@ case 'wasted': {
       { quoted: m }
     );
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '✅', key: m.key }
     });
 
   } catch (error) {
     console.error(error);
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '❌', key: m.key }
     });
     reply('❌ Error occurred while generating wasted image.');
@@ -3076,7 +3076,7 @@ case 'remini':
 case 'enhance':
 case 'upscale': {
   try {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '⏳', key: m.key }
     });
 
@@ -3087,11 +3087,11 @@ case 'upscale': {
       const mime = quotedMsg?.mimetype || '';
 
       if (/image/.test(mime)) {
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        imgUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        imgUrl = await uploadToShadowTempUrl(mediaPath);
         fs.unlinkSync(mediaPath);
       } else {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
           react: { text: '❌', key: m.key }
         });
         return reply(
@@ -3101,7 +3101,7 @@ case 'upscale': {
     }
 
     if (!imgUrl) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply(
@@ -3118,7 +3118,7 @@ case 'upscale': {
 
     const imageBuffer = Buffer.from(response.data);
 
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         image: imageBuffer,
@@ -3127,13 +3127,13 @@ case 'upscale': {
       { quoted: m }
     );
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '✅', key: m.key }
     });
 
   } catch (error) {
     console.error(error);
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '❌', key: m.key }
     });
     reply('❌ Error occurred while upscaling image.');
@@ -3144,8 +3144,8 @@ case 'update': {
     if (!isCreator) {
         return reply(mess.owner)
     }
-    const user = 'EliteProTech'
-    const repo = 'ELITE-PRO-V1'
+    const user = 'ShadowNexus'
+    const repo = 'SHADOW-NEXUS-ULTRA'
     const branch = 'main'
     const foldersToUpdate = ['lib']
     const filesToUpdate = ['package.json']
@@ -3155,7 +3155,7 @@ case 'update': {
         try {
             const { data } = await axios.get(url, {
                 headers: {
-                    'User-Agent': 'EliteProTech'
+                    'User-Agent': 'ShadowNexus'
                 }
             })
             for (const item of data) {
@@ -3261,7 +3261,7 @@ case 'facebook':
 case 'fb': {
     if (!text) return reply(`Give Me A Facebook Video Link \n\n*Example:* ${prefix + command} https://www.facebook.com/share/v/15PtWTGvW9/`);
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: `📥`, key: m.key }
     });
 
@@ -3272,7 +3272,7 @@ case 'fb': {
         if (data?.status === true && data?.video) {
             const title = data.title || 'Facebook Video';
 
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 video: { url: data.video },
                 mimetype: 'video/mp4',
                 fileName: `${title.replace(/[\\/:*?"<>|]/g, '')}.mp4`,
@@ -3284,12 +3284,12 @@ case 'fb': {
                     : undefined
             }, { quoted: m });
 
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: `✅`, key: m.key }
             });
 
         } else {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: `❌`, key: m.key }
             });
 
@@ -3299,7 +3299,7 @@ case 'fb': {
     } catch (error) {
         console.error('Error in Facebook Downloader:', error.message);
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `⚠️`, key: m.key }
         });
 
@@ -3315,12 +3315,12 @@ case 'igstory': {
     }
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `🎨`, key: m.key }
         });
 
         const storyText = text;
-        const name = pushname || 'EliteProTech';
+        const name = pushname || 'ShadowNexus';
 
         let ppUrl;
 
@@ -3330,7 +3330,7 @@ case 'igstory': {
             const tempPath = `./temp_${Date.now()}.jpg`;
             fs.writeFileSync(tempPath, ppBuffer);
 
-            ppUrl = await uploadToEliteTempUrl(tempPath);
+            ppUrl = await uploadToShadowTempUrl(tempPath);
 
             fs.unlinkSync(tempPath);
 
@@ -3340,19 +3340,19 @@ case 'igstory': {
 
         const apiUrl = `https://api.eliteprotech.site/fun/fakeigstory?text=${encodeURIComponent(storyText)}&name=${encodeURIComponent(name)}&pp=${encodeURIComponent(ppUrl)}`;
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: apiUrl },
             caption: `*✅ Fake Instagram Story Generated*`
         }, { quoted: m });
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `✅`, key: m.key }
         });
 
     } catch (error) {
         console.error('Fake IG Story Error:', error);
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: `❌`, key: m.key }
         });
 
@@ -3368,7 +3368,7 @@ case 'ig': {
             `Give Me An Instagram Reel/Post Link\n\n*Example:* ${prefix + command} https://www.instagram.com/reel/C9bjQfRprHK`
         );
     }
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: "📥", key: m.key }
     });
     try {
@@ -3377,7 +3377,7 @@ case 'ig': {
             timeout: 30000
         });
         if (!data?.success || !data?.data?.media?.url) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: "❌", key: m.key }
             });
             return reply(
@@ -3388,7 +3388,7 @@ case 'ig': {
         const author = data.data.author;
         const caption = data.data.caption;
         if (media.type === 'video') {
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     video: { url: media.url },
@@ -3402,7 +3402,7 @@ case 'ig': {
                 { quoted: m }
             );
         } else if (media.type === 'image') {
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     image: { url: media.url },
@@ -3414,12 +3414,12 @@ case 'ig': {
                 { quoted: m }
             );
         }
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         });
     } catch (error) {
         console.error("Instagram Downloader:", error);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "❌", key: m.key }
         });
         return reply(
@@ -3433,7 +3433,7 @@ case 'get': {
     
     try {
         const headers = {
-            'User-Agent': 'EliteProTech-Bot/1.0',
+            'User-Agent': 'ShadowNexus-Bot/1.0',
             'Accept': '*/*'
         };
         const res = await axios.get(text, {
@@ -3454,14 +3454,14 @@ case 'get': {
         
         // ✅ If JSON (by header OR detected structure)
         if (contentType.includes('application/json') || isJson) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 text: JSON.stringify(parsedJson || JSON.parse(rawData.toString()), null, 2)
             }, { quoted: m });
         }
         
         // ✅ If image
         else if (contentType.startsWith('image/')) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 image: rawData,
                 caption: `📷 *Image from API*`
             }, { quoted: m });
@@ -3469,7 +3469,7 @@ case 'get': {
         
         // ✅ If audio
         else if (contentType.startsWith('audio/')) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 audio: rawData,
                 mimetype: contentType || 'audio/mpeg'
             }, { quoted: m });
@@ -3477,7 +3477,7 @@ case 'get': {
         
         // ✅ If video
         else if (contentType.startsWith('video/')) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 video: rawData,
                 mimetype: contentType || 'video/mp4',
                 caption: `🎥 *Video from API*`
@@ -3486,7 +3486,7 @@ case 'get': {
         
         // ✅ Otherwise → send as document (fallback)
         else {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 document: rawData,
                 mimetype: contentType || 'application/octet-stream',
                 fileName: 'response.bin'
@@ -3523,7 +3523,7 @@ case 'get': {
             errorMessage.message = `❌ ${err.message}`;
         }
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: JSON.stringify(errorMessage, null, 2)
         }, { quoted: m });
     }
@@ -3542,7 +3542,7 @@ case 'jid': {
         }
 
         if (m.isGroup && targetJid !== m.chat) {
-            const meta = await EliteProTech.groupMetadata(m.chat);
+            const meta = await ShadowNexus.groupMetadata(m.chat);
 
             const found = meta.participants.find(p =>
                 p.id === targetJid ||
@@ -3555,9 +3555,9 @@ case 'jid': {
             }
         }
 
-        const realJid = await EliteProTech.decodeJid(targetJid);
+        const realJid = await ShadowNexus.decodeJid(targetJid);
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: realJid || targetJid
         }, { quoted: m });
 
@@ -3585,7 +3585,7 @@ case 'lid': {
         }
         
         if (m.isGroup) {
-            const meta = await EliteProTech.groupMetadata(m.chat);
+            const meta = await ShadowNexus.groupMetadata(m.chat);
             const found = meta.participants.find(p =>
                 p.id === targetLid || p.lid === targetLid || p.jid === targetLid
             );
@@ -3594,7 +3594,7 @@ case 'lid': {
             else targetLid = meta.id.replace('@g.us', '@lid'); // group lid fallback
         }
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: targetLid
         }, { quoted: m });
         
@@ -3667,7 +3667,7 @@ case 'npm': {
                 Link = `https://www.npmjs.com/package/${pkg}/v/${pkgver}`;
             }
             
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 document: data,
                 mimetype: "application/zip",
                 fileName: fileName,
@@ -3682,7 +3682,7 @@ case 'npm': {
         }
     }
     
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: "⏱", key: m.key }
     });
     
@@ -3703,7 +3703,7 @@ case 'gemini': {
         
         reply(res.result);
     } catch (err) {
-        await EliteProTech.sendMessage(m.chat, { react: { text: '❌', key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: '❌', key: m.key } });
         reply(`Gemini cannot answer that question.`);
     }
 }
@@ -3712,7 +3712,7 @@ case 'aio': {
     if (!text)
         return reply(`Give Me A Video URL (Facebook, TikTok, etc.)\n\n*Example:* ${prefix + command} https://www.facebook.com/share/v/15PtWTGvW9/`);
     
-    await EliteProTech.sendMessage(m.chat, { react: { text: `📥`, key: m?.key } });
+    await ShadowNexus.sendMessage(m.chat, { react: { text: `📥`, key: m?.key } });
     
     try {
         const apiUrl = `https://api.eliteprotech.site/download/aio?url=${encodeURIComponent(text)}`;
@@ -3721,11 +3721,11 @@ case 'aio': {
         if (data.success && data.download_links?.length) {
             for (let i = 0; i < data.download_links.length; i++) {
                 const videoUrl = data.download_links[i];
-                await EliteProTech.sendMessage(m.chat, {
+                await ShadowNexus.sendMessage(m.chat, {
                     video: { url: videoUrl },
                     mimetype: 'video/mp4',
                     fileName: `AIO_Video_${i + 1}.mp4`,
-                    caption: `🎥 *Video ${i + 1}*\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ*`
+                    caption: `🎥 *Video ${i + 1}*\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ*`
                 }, { quoted: m });
             }
         } else {
@@ -3740,7 +3740,7 @@ case 'aio': {
     break;
 }
 case 'firelogo': {
-    if (!text) return reply(`Please provide text to generate the fire logo.\n\n*Example:* ${prefix + command} EliteProTech users`);
+    if (!text) return reply(`Please provide text to generate the fire logo.\n\n*Example:* ${prefix + command} ShadowNexus users`);
     
     try {
         const axios = require("axios");
@@ -3750,7 +3750,7 @@ case 'firelogo': {
             return reply("Failed to generate fire logo. Please try again later.");
         }
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: res.data.image },
             caption: `🔥 *Fire Logo Generated*\n*Text:* ${res.data.text}`
         }, { quoted: m });
@@ -3766,11 +3766,11 @@ case 'create': {
         if (!q) {
             return reply(`⚠️ Example: *${prefix + command} a man walking home*`);
         }
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "🖼️", key: m.key }
         });
         const imageUrl = `https://api.eliteprotech.site/ai/zonerai?prompt=${encodeURIComponent(q)}`;
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 image: { url: imageUrl },
@@ -3778,12 +3778,12 @@ case 'create': {
             },
             { quoted: m }
         );
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         });
     } catch (error) {
         console.error("Create Error:", error);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "❌", key: m.key }
         });
         reply("❌ Failed to generate the image. Please try again.");
@@ -3802,7 +3802,7 @@ const isPremium = await checkPremiumUser(m.sender)
     }
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎨', key: m.key }
         })
 
@@ -3816,7 +3816,7 @@ const isPremium = await checkPremiumUser(m.sender)
         const filePath = path.join(tempDir, `${Date.now()}.jpg`)
         fs.writeFileSync(filePath, media)
 
-        const imageUrl = await uploadToEliteProTechUrl(filePath)
+        const imageUrl = await uploadToShadowUrl(filePath)
 
         const apiUrl = `https://api.eliteprotech.site/toanime?url=${encodeURIComponent(imageUrl)}&prompt=${encodeURIComponent(text)}`
         const { data } = await axios.get(apiUrl)
@@ -3826,19 +3826,19 @@ const isPremium = await checkPremiumUser(m.sender)
             return reply('Failed to generate anime image')
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: data.url },
             caption: `*✅ Image Successfully Generated*`
         }, { quoted: m })
 
         if (fs.existsSync(filePath)) fs.unlinkSync(filePath)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
     } catch (error) {
         console.log(error)
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
         reply('Error processing anime conversion')
@@ -3930,7 +3930,7 @@ ${prefix}elevenlab mrbeast hello world`
 
     try {
         // ⏳ React while generating
-        await EliteProTech.sendMessage(m.chat, { react: { text: "⏳", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⏳", key: m.key } });
 
         const apiUrl = `https://api.eliteprotech.site/tools/elevenlab?q=${encodeURIComponent(text)}&voicename=${encodeURIComponent(voice)}`;
         const res = await fetch(apiUrl);
@@ -3938,24 +3938,24 @@ ${prefix}elevenlab mrbeast hello world`
 
         if (data.success && data.url) {
             // ✅ Success reaction
-            await EliteProTech.sendMessage(m.chat, { react: { text: "✅", key: m.key } });
+            await ShadowNexus.sendMessage(m.chat, { react: { text: "✅", key: m.key } });
 
             const audioRes = await fetch(data.url);
             const buffer = await audioRes.arrayBuffer();
 
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 m.chat,
                 { audio: Buffer.from(buffer), mimetype: "audio/mpeg", ptt: false },
                 { quoted: m }
             );
         } else {
             // ❌ Failed reaction
-            await EliteProTech.sendMessage(m.chat, { react: { text: "❌", key: m.key } });
+            await ShadowNexus.sendMessage(m.chat, { react: { text: "❌", key: m.key } });
             reply(data.error || "❌ Failed to generate audio.");
         }
 
     } catch (e) {
-        await EliteProTech.sendMessage(m.chat, { react: { text: "⚠️", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⚠️", key: m.key } });
         reply(`⚠️ Error: ${e.message}`);
     }
 }
@@ -3980,19 +3980,19 @@ case 'fetch': {
       let fileName = q.split('/').pop() || 'file'
 
       if (/audio/.test(contentType)) {
-         return EliteProTech.sendMessage(
+         return ShadowNexus.sendMessage(
             m.chat,
             { audio: { url: q }, mimetype: contentType, fileName: fileName },
             { quoted: m }
          )
       } else if (/video/.test(contentType)) {
-         return EliteProTech.sendMessage(
+         return ShadowNexus.sendMessage(
             m.chat,
             { video: { url: q }, mimetype: contentType, fileName: fileName },
             { quoted: m }
          )
       } else if (/image/.test(contentType)) {
-         return EliteProTech.sendMessage(
+         return ShadowNexus.sendMessage(
             m.chat,
             { image: { url: q }, mimetype: contentType, fileName: fileName },
             { quoted: m }
@@ -4008,7 +4008,7 @@ case 'fetch': {
          }
       } else {
          // fallback to document if unknown type
-         return EliteProTech.sendMessage(
+         return ShadowNexus.sendMessage(
             m.chat,
             { document: { url: q }, mimetype: contentType, fileName: fileName },
             { quoted: m }
@@ -4030,7 +4030,7 @@ case 'channelid': {
     const channelCode = text.split('https://whatsapp.com/channel/')[1].trim();
 
     try {
-        const res = await EliteProTech.newsletterMetadata('invite', channelCode);
+        const res = await ShadowNexus.newsletterMetadata('invite', channelCode);
 
         const msgText = 
 `📢 *Whatsapp Channel Info:*
@@ -4045,11 +4045,11 @@ ${res.id}
 ${text}`;
 
         await sendInteractiveMessage(
-            EliteProTech,
+            ShadowNexus,
             m.chat,
             {
                 text: msgText,
-                footer: '> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*',
+                footer: '> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*',
                 interactiveButtons: [
                     {
                         name: 'cta_copy',
@@ -4080,7 +4080,7 @@ case 'fetchimg': {
       let ext = path.extname(fileName).toLowerCase()
       if (!ext) fileName += '.jpg' // fallback to jpg if no extension
 
-      await EliteProTech.sendMessage(
+      await ShadowNexus.sendMessage(
          m.chat,
          {
             image: { url: q },
@@ -4105,7 +4105,7 @@ case 'fetchvid': case 'fetchvideo': {
       let ext = path.extname(fileName).toLowerCase()
       if (!ext) fileName += '.mp4' // fallback to mp4 if no extension
 
-      await EliteProTech.sendMessage(
+      await ShadowNexus.sendMessage(
          m.chat,
          {
             video: { url: q },
@@ -4130,7 +4130,7 @@ case 'fetchaud': case 'fetchaudio': {
       let ext = path.extname(fileName).toLowerCase()
       if (!ext) fileName += '.mp3' // fallback if no extension
 
-      await EliteProTech.sendMessage(
+      await ShadowNexus.sendMessage(
          m.chat,
          {
             audio: { url: q },
@@ -4152,9 +4152,9 @@ case 'shazam': {
             const quotedMsg = m.quoted.message || m.quoted.msg || m.quoted;
             const mime = quotedMsg?.mimetype || '';
             if (/audio|video/.test(mime)) {
-                const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
+                const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
                 try {
-                    audioUrl = await uploadToEliteTempUrl(mediaPath);
+                    audioUrl = await uploadToShadowTempUrl(mediaPath);
                 } finally {
                     if (fs.existsSync(mediaPath)) {
                         fs.unlinkSync(mediaPath);
@@ -4180,8 +4180,8 @@ case 'shazam': {
 🎼 *Genre:* ${song.genres?.join(', ') || 'Unknown'}
 🎯 *Match:* ${song.score ?? 'Unknown'}%
 
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`;
-        await EliteProTech.sendMessage(m.chat, {
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`;
+        await ShadowNexus.sendMessage(m.chat, {
             text: caption
         }, {
             quoted: m
@@ -4198,11 +4198,11 @@ case 'tourl': {
         if (!m.quoted)
             return reply("📎 Reply to an image, video, or document to upload.");
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "☁️", key: m.key }
         });
 
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
 
         const stats = fs.statSync(mediaPath);
         const fileSizeInBytes = stats.size;
@@ -4213,14 +4213,14 @@ case 'tourl': {
         };
         const size = humanFileSize(fileSizeInBytes);
 
-        const fileUrl = await uploadToEliteProTechUrl(mediaPath);
+        const fileUrl = await uploadToShadowUrl(mediaPath);
 
         await sendInteractiveMessage(
-            EliteProTech,
+            ShadowNexus,
             m.chat,
             {
                 text: `*Media Uploaded Successfully ✅*\n*Media Link:*\n\n${fileUrl}\n\n💾 *Size:* ${size}`,
-                footer: '> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*',
+                footer: '> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*',
                 interactiveButtons: [
                     {
                         name: 'cta_url',
@@ -4244,8 +4244,8 @@ case 'tourl': {
         fs.unlinkSync(mediaPath);
 
     } catch (err) {
-        console.error("EliteProTech Cloud Upload Error:", err);
-        reply("❌ Failed to upload file to EliteProTech Cloud.");
+        console.error("ShadowNexus Cloud Upload Error:", err);
+        reply("❌ Failed to upload file to ShadowNexus Cloud.");
     }
     break;
 }
@@ -4253,8 +4253,8 @@ case 'tempurl': {
     try {
         if (!m.quoted) return reply("📎 Reply to an image, video, or file to generate a temporary URL.");
         
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        const tempUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        const tempUrl = await uploadToShadowTempUrl(mediaPath);
         
         reply(`🕒 *Temporary URL Created*\n📎 *URL:* ${tempUrl}`);
         fs.unlinkSync(mediaPath);
@@ -4268,9 +4268,9 @@ case 'catbox': case 'url': {
     try {
         if (!m.quoted) return reply("📎 Reply to an image, video, or audio to create a Catbox URL.");
 
-        await EliteProTech.sendMessage(m.chat, { react: { text: "📤", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "📤", key: m.key } });
 
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
 
         const stats = fs.statSync(mediaPath);
         const fileSizeBytes = stats.size;
@@ -4289,7 +4289,7 @@ case 'catbox': case 'url': {
         const catboxUrl = await uploadToCatbox(mediaPath);
 
         await sendInteractiveMessage(
-            EliteProTech,
+            ShadowNexus,
             m.chat,
             {
                 text: `🙀 *Media Uploaded Successfully*\n*Media Link:*\n${catboxUrl}\n\n📦 *File Size:* ${readableSize}`,
@@ -4325,7 +4325,7 @@ case 'imgbb': {
     try {
         if (!m.quoted) return reply("📎 Reply to an *image* to upload to ImgBB.");
 
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
 
         const ext = path.extname(mediaPath) || '.jpg';
         const randomName = `img_${Math.random().toString(36).slice(2, 10)}${ext}`;
@@ -4344,7 +4344,7 @@ case 'imgbb': {
         const imgbbUrl = response.data.data.url;
 
         await sendInteractiveMessage(
-            EliteProTech,
+            ShadowNexus,
             m.chat, 
             {
                 text: `📤 *Image Uploaded Successfully!*\n\n🌍 *ImgBB Link:* ${imgbbUrl}`,
@@ -4379,7 +4379,7 @@ case 'imgbb': {
 case 'story': {
     if (!text) return reply(`*Example:* ${prefix + command} A lonely hacker discovers an AI hidden deep inside the internet.`);
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "📖", key: m.key }
         });
         const apiUrl = `https://api.eliteprotech.site/ai/story?text=${encodeURIComponent(text)}`;
@@ -4389,11 +4389,11 @@ case 'story': {
         }
         const story = response.data.story;
         const title = text.length > 50 ? text.substring(0, 50) + "..." : text;
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 image: {
-                    url: "https://eliteprotech-url.zone.id/1772353737772kdu79f.jpg"
+                    url: "https://shadow-nexus-pair.vercel.app/assets/menu.jpg"
                 },
                 caption: `📚 *Story Generated Successfully!*
 
@@ -4401,7 +4401,7 @@ case 'story': {
 
 ✨ *Story:*
 ${story}
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`,
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`,
                 mentions: [sender]
             },
             { quoted: m }
@@ -4504,11 +4504,11 @@ case 'aimusic': {
     }
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎶', key: m.key }
         });
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: '*🎧 Generating Ai Music . . . . .*'
         }, { quoted: m });
 
@@ -4520,12 +4520,12 @@ case 'aimusic': {
         }
 
         for (const track of data.results) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 image: { url: track.cover },
                 caption: track.caption || `*🎶 Music Generated*\nPrompt: ${text}`
             }, { quoted: m });
 
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 audio: { url: track.audio },
                 mimetype: 'audio/mp4',
                 fileName: track.fileName || 'music.mp3',
@@ -4533,7 +4533,7 @@ case 'aimusic': {
             }, { quoted: m });
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         });
 
@@ -4553,7 +4553,7 @@ case 'nsfw': {
             apiURL = `https://api.eliteprotech.site/download/nsfw?s=${encodeURIComponent(text)}`;
         }
 
-        await EliteProTech.sendMessage(m.chat, { react: { text: "🎥", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "🎥", key: m.key } });
 
         const res = await axios.get(apiURL);
 
@@ -4582,7 +4582,7 @@ case 'nsfw': {
                 `👁 Views: ${item.views_count}\n` +
                 `🔁 Shares: ${item.share_count}`;
 
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     video: { url: item.mp4 },
@@ -4604,7 +4604,7 @@ case 'session': case 'pair': {
     if (!text) return reply(`⚠️ Please provide a phone number!\n\nExample: ${prefix + command} 2347084893193`);
     
     try {
-        await EliteProTech.sendMessage(m.chat, { react: { text: "⏳", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "⏳", key: m.key } });
         
         const apiUrl = `https://api.eliteprotech.site/tools/pair?number=${encodeURIComponent(text)}`;
         const response = await axios.get(apiUrl);
@@ -4613,7 +4613,7 @@ case 'session': case 'pair': {
             const code = response.data.code;
 
             await sendInteractiveMessage(
-                EliteProTech,
+                ShadowNexus,
                 m.chat,
                 {
                     text: `✅ *Code Generated Successfully!*
@@ -4621,7 +4621,7 @@ case 'session': case 'pair': {
 ┃ 📞 *Number:* ${text}
 ┃ 🔢 *Code:* ${code}
 ╰━━━━━━━━
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`,
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`,
                     interactiveButtons: [
                         {
                             name: 'cta_copy',
@@ -4677,14 +4677,14 @@ case 'twit': {
         const video = videos?.[0]; // pick highest quality (index 0)
         
         // --- SEND THUMBNAIL FIRST ---
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: thumb },
             caption: `✨ *X / Twitter Downloader*\nSending your media...`,
         }, { quoted: m });
         
         // --- SEND VIDEO FIRST ---
         if (video) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 video: { url: video.url },
                 caption: `*🎥 twitter video downloader*`,
             }, { quoted: m });
@@ -4692,7 +4692,7 @@ case 'twit': {
         
         // --- SEND AUDIO AFTER VIDEO ---
         if (mp3) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 audio: { url: mp3 },
                 mimetype: "audio/mpeg",
                 fileName: "twitter_audio.mp3",
@@ -4710,7 +4710,7 @@ case 'apkdl':
 case 'apk': {
     if (!text) return reply(`📦 Enter app name!\n\nExample: ${prefix + command} gemini`);
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: '⏳', key: m.key }
     });
 
@@ -4720,7 +4720,7 @@ case 'apk': {
         );
 
         if (!data?.status || !Array.isArray(data.results) || !data.results.length) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: '❌', key: m.key }
             });
             return reply('❌ No APK found.');
@@ -4730,7 +4730,7 @@ case 'apk': {
         const apkUrl = app.file?.path || app.file?.path_alt;
 
         if (!apkUrl) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: '❌', key: m.key }
             });
             return reply('❌ Download link not found.');
@@ -4750,23 +4750,23 @@ case 'apk': {
 📁 *Size:* ${sizeMB}
 ⭐ *Rating:* ${app.stats?.rating?.avg || 'N/A'}
 
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©`;
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©`;
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             document: { url: apkUrl },
             mimetype: 'application/vnd.android.package-archive',
             fileName: `${app.name || 'app'}.apk`,
             caption
         }, { quoted: m });
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         });
 
     } catch (err) {
         console.log('APK error:', err.message);
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         });
 
@@ -4818,7 +4818,7 @@ case 'getdevice': {
     const msgType = getMessageType(m.quoted)
     const target = m.quoted.sender || m.sender
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         text: `📱 *Device Detector*\n\n👤 User: @${target.split('@')[0]}\n📟 Device: *${device}*\n💬 Message Type: *${msgType}*`,
         mentions: [target]
     }, { quoted: m })
@@ -4881,8 +4881,8 @@ case 'ship': {
     const filled = Math.round(pct / 10)
     const bar = '❤️'.repeat(filled) + '🖤'.repeat(10 - filled)
 
-    await EliteProTech.sendMessage(m.chat, {
-        text: `💘 *SHIP METER* 💘\n\n@${a.split('@')[0]} ❤️ @${b.split('@')[0]}\n\n${bar}\n*${pct}%*\n\n${verdict}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`,
+    await ShadowNexus.sendMessage(m.chat, {
+        text: `💘 *SHIP METER* 💘\n\n@${a.split('@')[0]} ❤️ @${b.split('@')[0]}\n\n${bar}\n*${pct}%*\n\n${verdict}\n\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`,
         mentions: [a, b]
     }, { quoted: m })
 }
@@ -4907,8 +4907,8 @@ case 'poll': {
             }
         };
         
-        await EliteProTech.sendMessage(m.chat, pollMessage, { quoted: m });
-        await EliteProTech.sendMessage(m.chat, { react: { text: "🗳️", key: m.key } });
+        await ShadowNexus.sendMessage(m.chat, pollMessage, { quoted: m });
+        await ShadowNexus.sendMessage(m.chat, { react: { text: "🗳️", key: m.key } });
         
     } catch (err) {
         console.error("Poll command error:", err);
@@ -4917,8 +4917,8 @@ case 'poll': {
     break;
 }
 case 'panel': {
-    const coinMenu = `🪙 *EliteProTech Bot Hosting — Coin Purchase Menu* 
-🌐 *eliteprotech-host.zone.id*
+    const coinMenu = `🪙 *ShadowNexus Bot Hosting — Coin Purchase Menu* 
+🌐 *shadow-nexus-pair.vercel.app*
 
 Purchase hosting coins at *affordable prices*.  
 *Require 30 coins to deploy*
@@ -4936,7 +4936,7 @@ Purchase hosting coins at *affordable prices*.
 - Hosting lasts 30 days if not deleted
 - Service pauses when coins reach *0*`;
     await sendInteractiveMessage(
-        EliteProTech,
+        ShadowNexus,
         m.chat,
         {
             text: coinMenu,
@@ -4978,10 +4978,10 @@ case 'bot': case 'freebot': {
 You can deploy your bot on any of the hosting sites below:
 
 *MiniBot - Free*
-https://eliteprotech.zone.id/minibot
+https://shadow-nexus-pair.vercel.app
 
 *AdvanceBot - Paid*
-https://eliteprotech-host.zone.id`;
+https://shadow-nexus-pair.vercel.app`;
     
     reply(msg);
 }
@@ -5049,7 +5049,7 @@ case 'copy': {
                 : copiedText;
 
         await sendInteractiveMessage(
-            EliteProTech,
+            ShadowNexus,
             m.chat,
             {
                 text: `✅ *Text Copied to Clipboard*\n\n📝 *Preview:* ${preview}`,
@@ -5075,7 +5075,7 @@ case 'copy': {
 break;
 case 'bet': {
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '⚽', key: m.key }
         });
 
@@ -5111,9 +5111,9 @@ case 'bet': {
 `;
         }
 
-        betText += `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`;
+        betText += `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`;
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             { text: betText },
             { quoted: m }
@@ -5127,7 +5127,7 @@ case 'bet': {
 break
 case 'vocalremover': {
   try {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '⏳', key: m.key }
     });
 
@@ -5139,11 +5139,11 @@ case 'vocalremover': {
       const mime = quotedMsg?.mimetype || '';
 
       if (/audio/.test(mime)) {
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        audioUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        audioUrl = await uploadToShadowTempUrl(mediaPath);
         fs.unlinkSync(mediaPath);
       } else {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
           react: { text: '❌', key: m.key }
         });
         return reply(
@@ -5153,7 +5153,7 @@ case 'vocalremover': {
     }
 
     if (!audioUrl) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply(
@@ -5168,14 +5168,14 @@ case 'vocalremover': {
     const { data } = await axios.get(apiUrl);
 
     if (!data?.success || !data?.instrumental || !data?.vocal) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply('❌ Failed to remove vocals from audio.');
     }
 
     // Send Instrumental
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         audio: { url: data.instrumental },
@@ -5186,7 +5186,7 @@ case 'vocalremover': {
     );
 
     // Send Vocal
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         audio: { url: data.vocal },
@@ -5196,13 +5196,13 @@ case 'vocalremover': {
       { quoted: m }
     );
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '✅', key: m.key }
     });
 
   } catch (error) {
     console.error(error);
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '❌', key: m.key }
     });
     reply('❌ Error occurred while removing vocals.');
@@ -5211,7 +5211,7 @@ case 'vocalremover': {
 }
 case 'colorize': {
   try {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '⏳', key: m.key }
     });
 
@@ -5230,8 +5230,8 @@ case 'colorize': {
       const mime = quotedMsg?.mimetype || '';
 
       if (/image/.test(mime)) {
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        imgUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        imgUrl = await uploadToShadowTempUrl(mediaPath);
         fs.unlinkSync(mediaPath);
       }
     }
@@ -5244,7 +5244,7 @@ case 'colorize': {
     }
 
     if (!imgUrl) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply(
@@ -5263,13 +5263,13 @@ case 'colorize': {
     const { data } = await axios.get(apiUrl);
 
     if (!data?.success || !data?.result) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply('❌ Failed to colorize image.');
     }
 
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         image: { url: data.result },
@@ -5280,13 +5280,13 @@ case 'colorize': {
       { quoted: m }
     );
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '✅', key: m.key }
     });
 
   } catch (error) {
     console.error(error);
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '❌', key: m.key }
     });
     reply('❌ Error occurred while colorizing image.');
@@ -5295,7 +5295,7 @@ case 'colorize': {
 }
 case 'deepfake': {
   try {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '⏳', key: m.key }
     });
 
@@ -5311,8 +5311,8 @@ case 'deepfake': {
       const mime = quotedMsg?.mimetype || '';
 
       if (/image/.test(mime)) {
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
-        imgUrl = await uploadToEliteTempUrl(mediaPath);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
+        imgUrl = await uploadToShadowTempUrl(mediaPath);
         fs.unlinkSync(mediaPath);
       }
     }
@@ -5322,7 +5322,7 @@ case 'deepfake': {
     }
 
     if (!imgUrl) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply(
@@ -5341,13 +5341,13 @@ case 'deepfake': {
     const { data } = await axios.get(apiUrl);
 
     if (!data?.success || !data?.result?.generate_url) {
-      await EliteProTech.sendMessage(m.chat, {
+      await ShadowNexus.sendMessage(m.chat, {
         react: { text: '❌', key: m.key }
       });
       return reply('❌ Deepfake generation failed.');
     }
 
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         image: { url: data.result.generate_url },
@@ -5358,13 +5358,13 @@ case 'deepfake': {
       { quoted: m }
     );
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '✅', key: m.key }
     });
 
   } catch (error) {
     console.error(error);
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '❌', key: m.key }
     });
     reply('❌ Error occurred while generating deepfake image.');
@@ -5404,7 +5404,7 @@ case 'fdroid': {
   if (!text) return reply(`❌ Please provide a search query.\n\nExample:\n${prefix + command} chrome`)
 
   try {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
       react: { text: '🔍', key: m.key }
     })
 
@@ -5429,7 +5429,7 @@ case 'fdroid': {
 ${app.description}
 
 📦 *Sending APK...*`
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         image: { url: app.icon },
@@ -5437,7 +5437,7 @@ ${app.description}
       },
       { quoted: m }
     )
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
       m.chat,
       {
         document: { url: app.apkUrl },
@@ -5535,22 +5535,22 @@ case 'sp': {
             return reply(
                 `❌ Pack name and description are required.\n\n` +
                 `Example:\n` +
-                `${prefix + command} create EliteProTech|My Sticker Pack`
+                `${prefix + command} create ShadowNexus|My Sticker Pack`
             )
         }
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: {
                 text: '⏳',
                 key: m.key
             }
         })
         try {
-            await EliteProTech.sendStickerPack(
+            await ShadowNexus.sendStickerPack(
                 m.chat,
                 images,
                 {
                     name,
-                    publisher: 'EliteProTech',
+                    publisher: 'ShadowNexus',
                     description
                 },
                 {
@@ -5558,7 +5558,7 @@ case 'sp': {
                 }
             )
             global.stickerPackQueue.delete(m.chat)
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: {
                     text: '✅',
                     key: m.key
@@ -5567,7 +5567,7 @@ case 'sp': {
             return
         } catch (err) {
             console.log('StickerPack error:', err)
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: {
                     text: '❌',
                     key: m.key
@@ -5598,7 +5598,7 @@ case 'zipsearch': {
             `Example:\n${prefix + command} groupstatus`
         )
     }
-    const buffer = await EliteProTech.downloadMediaMessage(
+    const buffer = await ShadowNexus.downloadMediaMessage(
         m.quoted,
         'buffer',
         {},
@@ -5678,7 +5678,7 @@ case 'ren': {
     if (!newName) {
         return reply(
             `❌ Provide a new filename.\n\n` +
-            `Example:\n${prefix + command} EliteProTech.pdf`
+            `Example:\n${prefix + command} ShadowNexus.pdf`
         )
     }
     if (newName.includes('/') || newName.includes('\\')) {
@@ -5693,7 +5693,7 @@ case 'ren': {
         if (!buffer) {
             return reply('❌ Failed to download the file.')
         }
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 document: buffer,
@@ -5791,10 +5791,10 @@ case 'gcstatus': {
     }
     let targetGroupName = groupId
     try {
-        const meta = await EliteProTech.groupMetadata(groupId)
+        const meta = await ShadowNexus.groupMetadata(groupId)
         targetGroupName = meta?.subject || groupId
     } catch {}
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: {
             text: '⏳',
             key: m.key
@@ -5803,7 +5803,7 @@ case 'gcstatus': {
     try {
         if (!m.quoted) {
             if (!msgText) {
-                await EliteProTech.sendMessage(m.chat, {
+                await ShadowNexus.sendMessage(m.chat, {
                     react: {
                         text: '❌',
                         key: m.key
@@ -5821,7 +5821,7 @@ case 'gcstatus': {
                     `.gcstatus -#FF0000-#FFFFFF-3 Hello group`
                 )
             }
-            await EliteProTech.sendMessage(groupId, {
+            await ShadowNexus.sendMessage(groupId, {
                 groupStatusMessage: {
                     text: msgText,
                     backgroundColor,
@@ -5829,13 +5829,13 @@ case 'gcstatus': {
                     font
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: {
                     text: '✅',
                     key: m.key
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 text: `Group status text sent to ${targetGroupName}`
             })
             return
@@ -5853,7 +5853,7 @@ case 'gcstatus': {
             if (!textMessage) {
                 return reply('Quoted message contains no text.')
             }
-            await EliteProTech.sendMessage(groupId, {
+            await ShadowNexus.sendMessage(groupId, {
                 groupStatusMessage: {
                     text: textMessage,
                     backgroundColor,
@@ -5861,77 +5861,77 @@ case 'gcstatus': {
                     font
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: {
                     text: '✅',
                     key: m.key
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 text: `Group status text sent to ${targetGroupName}`
             })
             return
         }
         if (/image/.test(mime)) {
             const buffer = await quoted.download()
-            await EliteProTech.sendMessage(groupId, {
+            await ShadowNexus.sendMessage(groupId, {
                 groupStatusMessage: {
                     image: buffer,
                     caption
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: {
                     text: '✅',
                     key: m.key
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 text: `Group status image sent to ${targetGroupName}`
             })
             return
         }
         if (/video/.test(mime)) {
             const buffer = await quoted.download()
-            await EliteProTech.sendMessage(groupId, {
+            await ShadowNexus.sendMessage(groupId, {
                 groupStatusMessage: {
                     video: buffer,
                     caption,
                     mimetype: 'video/mp4'
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: {
                     text: '✅',
                     key: m.key
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 text: `Group status video sent to ${targetGroupName}`
             })
             return
         }
         if (/audio/.test(mime)) {
             const buffer = await quoted.download()
-            await EliteProTech.sendMessage(groupId, {
+            await ShadowNexus.sendMessage(groupId, {
                 groupStatusMessage: {
                     audio: buffer,
                     mimetype: mime || 'audio/mp4',
                     ptt: true
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: {
                     text: '✅',
                     key: m.key
                 }
             })
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 text: `Group status audio sent to ${targetGroupName}`
             })
             return
         }
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: {
                 text: '❌',
                 key: m.key
@@ -5942,7 +5942,7 @@ case 'gcstatus': {
         )
     } catch (err) {
         console.log('GroupStatus error:', err)
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: {
                 text: '❌',
                 key: m.key
@@ -6030,7 +6030,7 @@ case 'listsudo': {
         if (!isCreator) {
             return reply(mess.owner)
         }
-        const userId = EliteProTech.user?.id?.split(':')[0] || 'Not defined'
+        const userId = ShadowNexus.user?.id?.split(':')[0] || 'Not defined'
         const owners = owner
         let msg =
             `*List of owners:*\n\n` +
@@ -6047,10 +6047,10 @@ case 'listsudo': {
 break
 case 'search':
 case 'copilot': {
-    if (!text) return reply(`Example:\n${prefix + command} who is the owner of EliteProTech`)
+    if (!text) return reply(`Example:\n${prefix + command} who is the owner of ShadowNexus`)
     
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "🔍", key: m.key }
         })
         
@@ -6070,9 +6070,9 @@ case 'copilot': {
             })
         }
         
-        resultText += `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+        resultText += `> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: resultText
         }, { quoted: m })
         
@@ -6097,14 +6097,14 @@ case 'approve': {
         } else if (args[0]) {
             users = [args[0].replace(/[^0-9]/g, '') + '@s.whatsapp.net']
         } else {
-            const requests = await EliteProTech.groupRequestParticipantsList(m.chat)
+            const requests = await ShadowNexus.groupRequestParticipantsList(m.chat)
             if (!requests || requests.length === 0) {
                 return reply('✅ No pending join requests.')
             }
             users = requests.map(v => v.jid)
         }
         
-        await EliteProTech.groupRequestParticipantsUpdate(
+        await ShadowNexus.groupRequestParticipantsUpdate(
             m.chat,
             users,
             'approve'
@@ -6117,9 +6117,9 @@ case 'approve': {
             approvedText += `• @${number}\n`
         }
         
-        approvedText += `\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+        approvedText += `\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: approvedText,
             mentions: users
         }, { quoted: m })
@@ -6145,14 +6145,14 @@ case 'reject': {
         } else if (args[0]) {
             users = [args[0].replace(/[^0-9]/g, '') + '@s.whatsapp.net']
         } else {
-            const requests = await EliteProTech.groupRequestParticipantsList(m.chat)
+            const requests = await ShadowNexus.groupRequestParticipantsList(m.chat)
             if (!requests || requests.length === 0) {
                 return reply('✅ No pending join requests.')
             }
             users = requests.map(v => v.jid)
         }
         
-        await EliteProTech.groupRequestParticipantsUpdate(
+        await ShadowNexus.groupRequestParticipantsUpdate(
             m.chat,
             users,
             'reject'
@@ -6165,9 +6165,9 @@ case 'reject': {
             rejectText += `• @${number}\n`
         }
         
-        rejectText += `\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+        rejectText += `\n> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: rejectText,
             mentions: users
         }, { quoted: m })
@@ -6194,7 +6194,7 @@ case 'group-id': {
     const inviteCode = match[1];
 
     try {
-        const res = await EliteProTech.groupGetInviteInfo(inviteCode);
+        const res = await ShadowNexus.groupGetInviteInfo(inviteCode);
 
         const msgText = 
 `👥 *Whatsapp Group Info:*
@@ -6211,11 +6211,11 @@ ${res.id}
 ${text}`;
 
         await sendInteractiveMessage(
-            EliteProTech,
+            ShadowNexus,
             m.chat,
             {
                 text: msgText,
-                footer: '> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*',
+                footer: '> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*',
                 interactiveButtons: [
                     {
                         name: 'cta_copy',
@@ -6239,7 +6239,7 @@ case 'imagine': {
     if (!q) return reply(`⚠️ Example: *${prefix + command} a man walking on the moon*`)
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "🎨", key: m.key }
         })
 
@@ -6248,12 +6248,12 @@ case 'imagine': {
             { responseType: 'arraybuffer' }
         )
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: data,
             caption: `*Image Generated Successfully ✅*`
         }, { quoted: m })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         })
 
@@ -6278,7 +6278,7 @@ case 'analyze': {
         
         fs.writeFileSync(tempPath, buffer)
         
-        const imageUrl = await uploadToEliteTempUrl(tempPath)
+        const imageUrl = await uploadToShadowTempUrl(tempPath)
         
         fs.unlinkSync(tempPath)
         
@@ -6309,7 +6309,7 @@ case 'fakechannel': {
 
 if (!text) return reply(`Usage Example:
 
-${prefix + command} ElitePro | 35K | Welcome To My Channel | 06/04/20`)
+${prefix + command} SHADOW NEXUS ULTRA | 35K | Welcome To My Channel | 06/04/20`)
 
 let parts = text.split('|').map(v => v.trim())
 
@@ -6322,31 +6322,31 @@ if (!name || !followers || !desc || !date) {
 return reply(`Wrong format!
 
 Example:
-${prefix + command} ElitePro | 35K | Welcome To My Channel | 06/04/20`)
+${prefix + command} SHADOW NEXUS ULTRA | 35K | Welcome To My Channel | 06/04/20`)
 }
 
 try {
 
-await EliteProTech.sendMessage(m.chat, { react: { text: "📢", key: m.key } })
+await ShadowNexus.sendMessage(m.chat, { react: { text: "📢", key: m.key } })
 
 let avatar
 
 if (quoted && /image/.test(mime)) {
 
 let media = await quoted.download()
-let upload = await uploadToEliteTempUrl(media)
+let upload = await uploadToShadowTempUrl(media)
 avatar = upload.url
 
 } else {
 
-avatar = await EliteProTech.profilePictureUrl(m.sender, 'image')
+avatar = await ShadowNexus.profilePictureUrl(m.sender, 'image')
 .catch(() => 'https://files.catbox.moe/5x0h7n.jpg')
 
 }
 
 let api = `https://api.zenzxz.my.id/maker/fakechannel?url=${encodeURIComponent(avatar)}&name=${encodeURIComponent(name)}&followers=${encodeURIComponent(followers)}&desc=${encodeURIComponent(desc)}&date=${encodeURIComponent(date)}`
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
 image: { url: api },
 caption: `📢 *Fake Channel Generated*
 
@@ -6354,10 +6354,10 @@ caption: `📢 *Fake Channel Generated*
 👥 Followers : ${followers}
 📅 Date : ${date}
 📝 Description : ${desc}
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
 }, { quoted: m })
 
-await EliteProTech.sendMessage(m.chat, { react: { text: "✅", key: m.key } })
+await ShadowNexus.sendMessage(m.chat, { react: { text: "✅", key: m.key } })
 
 } catch (err) {
 console.log(err)
@@ -6374,7 +6374,7 @@ if (!text) return reply(`⚠️ Usage Example :
 
 ${prefix + command} 5.000`)
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
 react: { text: "💳", key: m.key }
 })
 
@@ -6382,14 +6382,14 @@ let nominal = text.trim()
 
 let api = `https://api.zenzxz.my.id/maker/fakedanav2?nominal=${encodeURIComponent(nominal)}`
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
 image: { url: api },
 caption: `💳 *Fake Dana Generated*
 💰 Nominal : ${nominal}
-> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©*`
+> *ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©*`
 }, { quoted: m })
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
 react: { text: "✅", key: m.key }
 })
 
@@ -6399,7 +6399,7 @@ console.log("FakeDana Error:", err)
 
 reply(`❌ Failed to create Fake Dana image.`)
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
 react: { text: "❌", key: m.key }
 })
 
@@ -6410,7 +6410,7 @@ case 'country': case 'countries': {
     if (!q) return reply(`⚠️ Example: *${prefix + command} nigeria*`);
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "🌍", key: m.key }
         });
 
@@ -6437,12 +6437,12 @@ case 'country': case 'countries': {
 *Languages:* ${languages}
         `;
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: country.flag.image },
             caption: caption
         }, { quoted: m });
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         });
 
@@ -6461,7 +6461,7 @@ if (!q) return reply("Please provide a message you want to edit to.")
 
 let key = m.quoted
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
     edit: key,
     text: q
 })
@@ -6471,7 +6471,7 @@ break
 case 'blocklist': {
 if (!isCreator) return reply(mess.owner)
 
-let block = await EliteProTech.fetchBlocklist()
+let block = await ShadowNexus.fetchBlocklist()
 
 if (!block || block.length === 0) {
 return reply("No users are blocked.")
@@ -6483,7 +6483,7 @@ for (let i of block) {
 teks += `• @${i.split("@")[0]}\n`
 }
 
-EliteProTech.sendMessage(m.chat, {
+ShadowNexus.sendMessage(m.chat, {
 text: teks,
 mentions: block
 }, { quoted: m })
@@ -6495,7 +6495,7 @@ if (!q) return reply(`⚠️ Example:\n${prefix + command} https://t.me/addstick
 
 try {
 
-await EliteProTech.sendMessage(m.chat,{
+await ShadowNexus.sendMessage(m.chat,{
 react:{ text:"📦", key:m.key }
 })
 
@@ -6516,9 +6516,9 @@ let text = `*📦 TELEGRAM STICKER PACK*
 🧩 Total Stickers: ${stickers.length}
 ━━━━━━━━━━━━━━━━⬣
 ⏳ Sending stickers...
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`
 
-await EliteProTech.sendMessage(m.chat,{ text },{ quoted:m })
+await ShadowNexus.sendMessage(m.chat,{ text },{ quoted:m })
 
 let sent = 0
 
@@ -6529,7 +6529,7 @@ if (!s.url.endsWith(".webp")) continue
 
 try {
 
-await EliteProTech.sendImageAsSticker(
+await ShadowNexus.sendImageAsSticker(
 m.chat,
 s.url,
 m,
@@ -6547,14 +6547,14 @@ console.log("Sticker error:", e)
 
 }
 
-await EliteProTech.sendMessage(m.chat,{
+await ShadowNexus.sendMessage(m.chat,{
 text:`*✅ STICKERS SENT*
 📦 Pack: ${pack.title}
 📤 Sent: ${sent} stickers
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`
 },{ quoted:m })
 
-await EliteProTech.sendMessage(m.chat,{
+await ShadowNexus.sendMessage(m.chat,{
 react:{ text:"✅", key:m.key }
 })
 
@@ -6566,7 +6566,7 @@ reply("❌ Failed to download sticker pack.")
 break
 case 'settings': {
 if (!isCreator) return reply(mess.owner)
-let txt = `⚙️ *ELITEPRO BOT SETTINGS*\n`
+let txt = `⚙️ *SHADOW NEXUS ULTRA BOT SETTINGS*\n`
 txt += `📊 Auto Status View : ${autoviewstatus ? "✅ ON" : "❌ OFF"}\n`
 txt += `💚 Auto Status Like : ${autolikestatus ? `✅ ON (${global.autolikestatusEmoji || '💚'})` : "❌ OFF"}\n`
 txt += `👀💚 Auto View Like : ${autoviewstatus && autolikestatus ? "✅ ON" : "❌ OFF"}\n`
@@ -6576,7 +6576,7 @@ txt += `🎙️ Auto Recording   : ${autoRecording ? "✅ ON" : "❌ OFF"}\n`
 txt += `🎧 Auto RecordType  : ${autorecordtype ? "✅ ON" : "❌ OFF"}\n`
 txt += `📝 Auto Bio         : ${autobio ? "✅ ON" : "❌ OFF"}\n`
 txt += `✨ Auto React       : ${autoreact ? "✅ ON" : "❌ OFF"}\n`
-txt += `🤖 Bot Mode         : ${EliteProTech.public ? "PUBLIC" : "PRIVATE"}\n`
+txt += `🤖 Bot Mode         : ${ShadowNexus.public ? "PUBLIC" : "PRIVATE"}\n`
 txt += `🔤 Prefix           : ${prefix || "None"}\n\n`
 txt += `📌 *Available Commands*\n`
 txt += `${prefix}autoviewstatus on/off\n`
@@ -6593,10 +6593,10 @@ txt += `${prefix}autoreact on/off\n`
 txt += `${prefix}mode public/private\n`
 txt += `${prefix}setprefix <prefix/none>\n`
 txt += `${prefix}groupsettings\n`
-txt += `> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`
+txt += `> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`
 
-await EliteProTech.sendMessage(m.chat, {
-    image: elitepropic,
+await ShadowNexus.sendMessage(m.chat, {
+    image: shadowpic,
     caption: txt
 }, { quoted: m })
 }
@@ -6617,7 +6617,7 @@ target = number + '@s.whatsapp.net'
 
 let pp
 try {
-pp = await EliteProTech.profilePictureUrl(target, 'image')
+pp = await ShadowNexus.profilePictureUrl(target, 'image')
 } catch {
 pp = defaultPP
 }
@@ -6626,7 +6626,7 @@ let about = "No status"
 let setAt = ""
 
 try {
-const statusData = await EliteProTech.fetchStatus(target)
+const statusData = await ShadowNexus.fetchStatus(target)
 if (statusData && statusData[0] && statusData[0].status) {
 about = statusData[0].status.status || "No status"
 setAt = statusData[0].status.setAt
@@ -6638,7 +6638,7 @@ setAt = statusData[0].status.setAt
 let businessText = ""
 
 try {
-const biz = await EliteProTech.getBusinessProfile(target)
+const biz = await ShadowNexus.getBusinessProfile(target)
 if (biz) {
 
 let hours = ""
@@ -6668,7 +6668,7 @@ const caption = `*User Profile*
 • About: ${about}${setAt}
 ${businessText}`
 
-await EliteProTech.sendMessage(
+await ShadowNexus.sendMessage(
 m.chat,
 {
 image: { url: pp },
@@ -6775,7 +6775,7 @@ case 'aivoice': {
             query = query ? query + ' ' + m.quoted.text : m.quoted.text;
         }
         if (!query) return reply(`Example: .aivoice Hello or reply to a message`);
-        await EliteProTech.sendPresenceUpdate('recording', m.chat);
+        await ShadowNexus.sendPresenceUpdate('recording', m.chat);
         const aiRes = await axios.get(`https://api.bk9.dev/ai/copilot?q=${encodeURIComponent(query)}`);
         if (!aiRes.data?.status || !aiRes.data?.BK9?.response) {
             return reply('❌ Failed to generate AI response.');
@@ -6799,7 +6799,7 @@ case 'aivoice': {
             responseType: 'arraybuffer'
         });
         const voice = await toPTT(Buffer.from(res.data), 'mp3');
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 audio: voice,
@@ -6816,7 +6816,7 @@ case 'aivoice': {
 break
 case 'knackvideo': {
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎬', key: m.key }
         })
         
@@ -6829,13 +6829,13 @@ case 'knackvideo': {
         
         const caption = `🎥 *Random knacking Video*`
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             video: { url: data.downloadUrl },
             mimetype: 'video/mp4',
             caption
         }, { quoted: m })
         
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
         
@@ -6855,9 +6855,9 @@ case 'setmenuimage': case 'setbotimage': {
     try {
         let media = await quoted.download()
 
-        fs.writeFileSync('./database/elitepropic.jpg', media)
+        fs.writeFileSync('./database/shadowpic.jpg', media)
 
-        elitepropic = media
+        shadowpic = media
 
         reply('✅ Menu image updated successfully!')
 
@@ -6884,7 +6884,7 @@ break;
 case 'ephoto': {
     try {
         if (!q) {
-            return reply(`⚠️ Example:\n*${prefix + command} lighteffects EliteProTech*`);
+            return reply(`⚠️ Example:\n*${prefix + command} lighteffects ShadowNexus*`);
         }
 
         let args = q.split(" ");
@@ -6892,10 +6892,10 @@ case 'ephoto': {
         let text = args.join(" ");
 
         if (!text) {
-            return reply(`⚠️ Please provide text.\nExample: *${prefix + command} lighteffects EliteProTech*`);
+            return reply(`⚠️ Please provide text.\nExample: *${prefix + command} lighteffects ShadowNexus*`);
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎨', key: m.key }
         });
 
@@ -6915,7 +6915,7 @@ case 'ephoto': {
             }).join(", ")}`);
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: { url: data.result },
             caption: '✅ Image successfully created'
         }, { quoted: m });
@@ -6930,27 +6930,27 @@ case 'brat': {
     try {
         if (!text) return reply(`⚠️ Example: *${prefix + command} hi*`)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🎨', key: m.key }
         })
 
         const apiUrl = `https://eliteprotech-apis.vercel.app/canvas?text=${encodeURIComponent(text)}`
 
-        const stik = await EliteProTech.sendImageAsSticker(m.chat, apiUrl, m, {
+        const stik = await ShadowNexus.sendImageAsSticker(m.chat, apiUrl, m, {
             packname: global.packname,
             author: global.author
         })
 
         if (stik) fs.unlinkSync(stik)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
     } catch (err) {
         console.error('Brat Sticker Error:', err)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -6967,19 +6967,19 @@ ${prefix + command} this is the issue`)
     }
 
     try {
-        const BOT_TOKEN = ''
-        const CHAT_ID = '6802320463'
+        const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || ''
+        const CHAT_ID = process.env.TELEGRAM_CHAT_ID || ''
 
         const senderNumber = m.sender.replace('@s.whatsapp.net', '')
         const senderName = pushname || 'Unknown'
         const chatName = m.isGroup ? groupName : 'Private Chat'
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '📩', key: m.key }
         })
 
         let reportText = `
-📩 EliteProTech Report
+📩 ShadowNexus Report
 
 👤 Name: ${senderName}
 📞 Number: ${senderNumber}
@@ -7128,14 +7128,14 @@ ${quotedText}`
             if (!data.ok) return reply('❌ Failed to send report')
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
         reply('✅ Your report has been sent successfully!')
     } catch (error) {
         console.log(error)
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
         reply('Error sending report')
@@ -7181,7 +7181,7 @@ Use ${prefix + command} list to view all currencies.`);
 
         // Full Frankfurter currency list
         if (args[0]?.toLowerCase() === 'list') {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: '⏳', key: m.key }
             });
 
@@ -7211,7 +7211,7 @@ Use ${prefix + command} list to view all currencies.`);
                 }
 
                 if (!currencies.length) {
-                    await EliteProTech.sendMessage(m.chat, {
+                    await ShadowNexus.sendMessage(m.chat, {
                         react: { text: '❌', key: m.key }
                     });
 
@@ -7258,7 +7258,7 @@ Use ${prefix + command} list to view all currencies.`);
                     output += groups[letter].join('\n');
                 }
 
-                await EliteProTech.sendMessage(m.chat, {
+                await ShadowNexus.sendMessage(m.chat, {
                     react: { text: '✅', key: m.key }
                 });
 
@@ -7267,7 +7267,7 @@ Use ${prefix + command} list to view all currencies.`);
             } catch (err) {
                 console.error('currency list error:', err);
 
-                await EliteProTech.sendMessage(m.chat, {
+                await ShadowNexus.sendMessage(m.chat, {
                     react: { text: '❌', key: m.key }
                 });
 
@@ -7287,7 +7287,7 @@ ${prefix + command} 5000 NGN GHS
 Use ${prefix + command} list to view all currencies.`);
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '💱', key: m.key }
         });
 
@@ -7297,7 +7297,7 @@ Use ${prefix + command} list to view all currencies.`);
         const { data } = await axios.get(apiUrl);
 
         if (!data?.success) {
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: '❌', key: m.key }
             });
 
@@ -7311,7 +7311,7 @@ Use ${prefix + command} list to view all currencies.`);
 💵 Converted: *${data.converted} ${data.to}*
 📅 Date: *${data.date}*`;
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         });
 
@@ -7320,7 +7320,7 @@ Use ${prefix + command} list to view all currencies.`);
     } catch (err) {
         console.error('Rate command error:', err);
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         });
 
@@ -7517,7 +7517,7 @@ case 'setfullprofilepicture': {
         const JimpModule = require('jimp')
         const { Jimp, JimpMime } = JimpModule
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🖼️', key: m.key }
         })
 
@@ -7532,7 +7532,7 @@ case 'setfullprofilepicture': {
 
         const img = await image.getBuffer(JimpMime.jpeg)
 
-        await EliteProTech.query({
+        await ShadowNexus.query({
             tag: 'iq',
             attrs: {
                 to: '@s.whatsapp.net',
@@ -7548,13 +7548,13 @@ case 'setfullprofilepicture': {
             ]
         })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
         reply('Profile picture updated successfully')
     } catch (error) {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
         reply('Failed to update profile picture')
@@ -7566,7 +7566,7 @@ case 'addmetaai': {
     if (!m.isGroup) return reply('This command only works in groups.')
 
     try {
-        const res = await EliteProTech.groupParticipantsUpdate(
+        const res = await ShadowNexus.groupParticipantsUpdate(
             m.chat,
             ['867051314767696@bot'],
             'add'
@@ -7587,7 +7587,7 @@ case 'delmetaai': {
     if (!m.isGroup) return reply('❌ This command only works in groups.')
 
     try {
-        const res = await EliteProTech.groupParticipantsUpdate(
+        const res = await ShadowNexus.groupParticipantsUpdate(
             m.chat,
             ['867051314767696@bot'],
             'remove'
@@ -7607,11 +7607,11 @@ case 'listgroup': {
     if (!isCreator) return reply(mess.owner)
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '⏳', key: m.key }
         })
 
-        const groups = await EliteProTech.groupFetchAllParticipating()
+        const groups = await ShadowNexus.groupFetchAllParticipating()
 
         let teks = `*「 GROUP LIST 」*\n\n`
         let no = 1
@@ -7624,18 +7624,18 @@ case 'listgroup': {
 
         teks += `*Total Groups:* ${Object.keys(groups).length}`
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: teks
         }, { quoted: m })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
     } catch (e) {
         console.error(e)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -7655,14 +7655,14 @@ case 'audiospeed': {
     let outputPath
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '⏳', key: m.key }
         })
 
         const tempDir = './database/temp'
         if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true })
 
-        inputPath = await EliteProTech.downloadAndSaveMediaMessage(qmsg)
+        inputPath = await ShadowNexus.downloadAndSaveMediaMessage(qmsg)
         outputPath = `${tempDir}/${Date.now()}.mp3`
 
         let filter = ''
@@ -7677,7 +7677,7 @@ case 'audiospeed': {
         exec(`ffmpeg -i "${inputPath}" -filter:a "${filter}" -vn "${outputPath}"`, async (err) => {
             if (err) {
                 console.error(err)
-                await EliteProTech.sendMessage(m.chat, {
+                await ShadowNexus.sendMessage(m.chat, {
                     react: { text: '❌', key: m.key }
                 })
                 return reply('Failed to process audio speed')
@@ -7685,12 +7685,12 @@ case 'audiospeed': {
 
             const buffer = fs.readFileSync(outputPath)
 
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 audio: buffer,
                 mimetype: 'audio/mpeg'
             }, { quoted: m })
 
-            await EliteProTech.sendMessage(m.chat, {
+            await ShadowNexus.sendMessage(m.chat, {
                 react: { text: '✅', key: m.key }
             })
 
@@ -7700,7 +7700,7 @@ case 'audiospeed': {
     } catch (e) {
         console.error(e)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -7716,11 +7716,11 @@ case '$': {
     if (!isCreator) return;
     if (!q) return reply(`⚠️ Provide a command\n\nExample:\n${prefix + command} ls`)
     try {
-        await EliteProTech.sendMessage(m.chat, { react: { text: '⚙️', key: m.key } })
+        await ShadowNexus.sendMessage(m.chat, { react: { text: '⚙️', key: m.key } })
         exec(q, { timeout: 60000, maxBuffer: 1024 * 1024 * 10 }, async (err, stdout, stderr) => {
             let output = stdout || stderr || '✅ Command executed (no output)'
             if (err) output = `❌ ${err.message}`
-            await EliteProTech.sendMessage(m.chat, { text: output }, { quoted: m })
+            await ShadowNexus.sendMessage(m.chat, { text: output }, { quoted: m })
         })
     } catch {
         reply('❌ Failed to execute command')
@@ -7759,7 +7759,7 @@ case 'rv': {
         if (quotedMsg?.audioMessage || x?.quoted?.mtype === 'audioMessage') {
             let buffer = await x.quoted.download()
 
-            return await EliteProTech.sendMessage(
+            return await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     audio: buffer,
@@ -7773,7 +7773,7 @@ case 'rv': {
         if (quotedMsg?.imageMessage || x?.quoted?.mtype === 'imageMessage') {
             let buffer = await x.quoted.download()
 
-            return await EliteProTech.sendMessage(
+            return await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     image: buffer
@@ -7785,7 +7785,7 @@ case 'rv': {
         if (quotedMsg?.videoMessage || x?.quoted?.mtype === 'videoMessage') {
             let buffer = await x.quoted.download()
 
-            return await EliteProTech.sendMessage(
+            return await ShadowNexus.sendMessage(
                 m.chat,
                 {
                     video: buffer
@@ -7817,13 +7817,13 @@ case 'roast': {
             },
             message: {
                 contactMessage: {
-                    displayName: "EliteProTech",
-                    vcard: "BEGIN:VCARD\nVERSION:3.0\nFN:EliteProTech\nEND:VCARD"
+                    displayName: "ShadowNexus",
+                    vcard: "BEGIN:VCARD\nVERSION:3.0\nFN:ShadowNexus\nEND:VCARD"
                 }
             }
         }
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             { react: { text: '🔥', key: m.key } }
         )
@@ -7841,7 +7841,7 @@ case 'roast': {
             roastText = `💬 Roast for @${target.split('@')[0]}\n\n${data.roast}`
         }
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 text: roastText,
@@ -7850,7 +7850,7 @@ case 'roast': {
             { quoted: contactMessage }
         )
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             { react: { text: '✅', key: m.key } }
         )
@@ -7873,7 +7873,7 @@ case 'carbon': {
 
         const apiUrl = `https://api.eliteprotech.site/image/carbon?code=${encodeURIComponent(text)}`
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 image: { url: apiUrl },
@@ -7920,7 +7920,7 @@ case 'warn': {
         JSON.stringify(warnData, null, 2)
     )
 
-    await EliteProTech.sendMessage(
+    await ShadowNexus.sendMessage(
         m.chat,
         {
             text:
@@ -7933,7 +7933,7 @@ case 'warn': {
     )
 
     if (count >= 3) {
-        await EliteProTech.groupParticipantsUpdate(
+        await ShadowNexus.groupParticipantsUpdate(
             m.chat,
             [target],
             'remove'
@@ -7946,7 +7946,7 @@ case 'warn': {
             JSON.stringify(warnData, null, 2)
         )
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 text:
@@ -8029,7 +8029,7 @@ case 'listonline': {
   if (!global.presenceListenerAttached) {
     global.presenceListenerAttached = true;
 
-    EliteProTech.ev.on('presence.update', ({ id, presences }) => {
+    ShadowNexus.ev.on('presence.update', ({ id, presences }) => {
       for (const [participantJid, data] of Object.entries(presences)) {
         const online = data.lastKnownPresence === 'available' || data.lastKnownPresence === 'composing';
         const key = participantJid.split(':')[0] + '@' + participantJid.split('@')[1];
@@ -8040,7 +8040,7 @@ case 'listonline': {
       }
     });
 
-    EliteProTech.ev.on('messages.receipt.update', (updates) => {
+    ShadowNexus.ev.on('messages.receipt.update', (updates) => {
       for (const update of updates) {
         const sender = update.key?.participant || update.key?.remoteJid;
         if (sender) {
@@ -8054,7 +8054,7 @@ case 'listonline': {
     });
   }
 
-  const groupMetadata = await EliteProTech.groupMetadata(m.chat);
+  const groupMetadata = await ShadowNexus.groupMetadata(m.chat);
   const participants = groupMetadata.participants;
   const total = participants.length;
 
@@ -8073,7 +8073,7 @@ case 'listonline': {
 
   for (const p of participants) {
     try {
-      await EliteProTech.presenceSubscribe(p.id);
+      await ShadowNexus.presenceSubscribe(p.id);
     } catch {}
   }
 
@@ -8100,7 +8100,7 @@ case 'listonline': {
   for (const name of displayNames) {
     text += `- ${name}\n`;
   }
-  return await EliteProTech.sendMessage(m.chat, {
+  return await ShadowNexus.sendMessage(m.chat, {
     text,
     mentions: onlineJIDs
   });
@@ -8119,7 +8119,7 @@ case 'addpdf': {
             return reply('❌ Please reply to an image.');
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '📥', key: m.key }
         });
 
@@ -8142,7 +8142,7 @@ case 'addpdf': {
             return reply('❌ Maximum of 20 images reached.');
         }
 
-        const mediaPath = await EliteProTech.downloadAndSaveMediaMessage(m.quoted);
+        const mediaPath = await ShadowNexus.downloadAndSaveMediaMessage(m.quoted);
 
         const ext = path.extname(mediaPath) || '.jpg';
         const filePath = path.join(
@@ -8158,7 +8158,7 @@ case 'addpdf': {
 
         const count = existingFiles.length + 1;
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         });
 
@@ -8169,7 +8169,7 @@ case 'addpdf': {
         );
     } catch (error) {
         console.error('AddPDF Error:', error);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         });
         reply('❌ Failed to add image.');
@@ -8203,13 +8203,13 @@ case 'image2pdf': {
                 `📄 No images found.\n\nReply to an image with *${prefix}addpdf* first.`
             );
         }
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '📄', key: m.key }
         });
         const urls = [];
         for (const file of imageFiles) {
             const filePath = path.join(tempDir, file);
-            const tempUrl = await uploadToEliteTempUrl(filePath);
+            const tempUrl = await uploadToShadowTempUrl(filePath);
             urls.push(tempUrl);
         }
         const query = urls
@@ -8224,7 +8224,7 @@ case 'image2pdf': {
         const fileName = text?.trim()
             ? text.trim().replace(/\.pdf$/i, '')
             : 'Image';
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 document: Buffer.from(response.data),
@@ -8241,12 +8241,12 @@ case 'image2pdf': {
             recursive: true,
             force: true
         });
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         });
     } catch (error) {
         console.error('IMG2PDF Error:', error);
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         });
         reply('❌ Failed to create PDF. Please try again.');
@@ -8270,7 +8270,7 @@ case 'resetpdf': {
             recursive: true,
             force: true
         });
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '🗑️', key: m.key }
         });
         reply('✅ PDF image collection cleared.');
@@ -8289,11 +8289,11 @@ case 'tictactoe': {
         const chat = m.chat
         if (global.xoGames.has(chat)) {
             const oldGame = global.xoGames.get(chat)
-            if (oldGame.listener) EliteProTech.ev.off('messages.upsert', oldGame.listener)
+            if (oldGame.listener) ShadowNexus.ev.off('messages.upsert', oldGame.listener)
             if (oldGame.timeout) clearTimeout(oldGame.timeout)
             global.xoGames.delete(chat)
         }
-        let metadata = await EliteProTech.groupMetadata(chat)
+        let metadata = await ShadowNexus.groupMetadata(chat)
         const resolveUser = async raw => {
             if (!raw) return null
             let participant = metadata.participants?.find(p =>
@@ -8304,7 +8304,7 @@ case 'tictactoe': {
             )
             if (!participant) {
                 try {
-                    metadata = await EliteProTech.groupMetadata(chat)
+                    metadata = await ShadowNexus.groupMetadata(chat)
                     participant = metadata.participants?.find(p =>
                         p.id === raw ||
                         p.lid === raw ||
@@ -8338,18 +8338,18 @@ ${game.board[6] || numbers[6]} ${game.board[7] || numbers[7]} ${game.board[8] ||
             return (participant?.pn || participant?.jid || jid).split('@')[0]
         }
         const sendBoard = async (quoted, text) => {
-            const sent = await EliteProTech.sendMessage(chat, { text, mentions: game.players }, { quoted })
+            const sent = await ShadowNexus.sendMessage(chat, { text, mentions: game.players }, { quoted })
             if (sent?.key?.id) game.messageId = sent.key.id
             return sent
         }
         const cleanup = () => {
             game.active = false
-            if (game.listener) EliteProTech.ev.off('messages.upsert', game.listener)
+            if (game.listener) ShadowNexus.ev.off('messages.upsert', game.listener)
             if (game.timeout) clearTimeout(game.timeout)
             global.xoGames.delete(chat)
         }
         const firstName = await getName(firstPlayer)
-        const firstMessage = await EliteProTech.sendMessage(chat, {
+        const firstMessage = await ShadowNexus.sendMessage(chat, {
             text: `🎮 *X AND O*
 ❌ @${firstPlayer.split('@')[0]}
 ⭕ Waiting for player...
@@ -8391,16 +8391,16 @@ ${board()}
                 if (!game.players.includes(sender)) return
                 if (sender !== game.turn) {
                     const turnName = await getName(game.turn)
-                    await EliteProTech.sendMessage(chat, { text: `⏳ It's @${turnName}'s turn.`, mentions: [game.turn] }, { quoted: msg })
+                    await ShadowNexus.sendMessage(chat, { text: `⏳ It's @${turnName}'s turn.`, mentions: [game.turn] }, { quoted: msg })
                     return
                 }
                 const position = parseInt(replyText.trim(), 10) - 1
                 if (!Number.isInteger(position) || position < 0 || position > 8) {
-                    await EliteProTech.sendMessage(chat, { text: '❌ Invalid move.\n\n↪️ Reply to a number from 1-9.' }, { quoted: msg })
+                    await ShadowNexus.sendMessage(chat, { text: '❌ Invalid move.\n\n↪️ Reply to a number from 1-9.' }, { quoted: msg })
                     return
                 }
                 if (game.board[position]) {
-                    await EliteProTech.sendMessage(chat, { text: '❌ That position is already occupied.' }, { quoted: msg })
+                    await ShadowNexus.sendMessage(chat, { text: '❌ That position is already occupied.' }, { quoted: msg })
                     return
                 }
                 const symbol = game.symbols[sender]
@@ -8408,7 +8408,7 @@ ${board()}
                 const won = wins.some(([a, b, c]) => game.board[a] === symbol && game.board[b] === symbol && game.board[c] === symbol)
                 if (won) {
                     const winner = await getName(sender)
-                    await EliteProTech.sendMessage(chat, {
+                    await ShadowNexus.sendMessage(chat, {
                         text: `🎮 *X AND O*
 ${board()}
 🏆 ${symbol} @${winner} *WINS!*`,
@@ -8418,7 +8418,7 @@ ${board()}
                     return
                 }
                 if (game.board.every(Boolean)) {
-                    await EliteProTech.sendMessage(chat, {
+                    await ShadowNexus.sendMessage(chat, {
                         text: `🎮 *X AND O*
 ${board()}
 🤝 *DRAW!*`
@@ -8439,11 +8439,11 @@ ${symbol} @${playerName} played.
             }
         }
         game.listener = listener
-        EliteProTech.ev.on('messages.upsert', listener)
+        ShadowNexus.ev.on('messages.upsert', listener)
         game.timeout = setTimeout(() => {
             if (!game.active) return
             cleanup()
-            EliteProTech.sendMessage(chat, { text: '⌛ *X AND O*\n\nThe game has ended because there were no moves for 10 minutes.' }).catch(() => {})
+            ShadowNexus.sendMessage(chat, { text: '⌛ *X AND O*\n\nThe game has ended because there were no moves for 10 minutes.' }).catch(() => {})
         }, 10 * 60 * 1000)
     } catch (err) {
         console.error('XO ERROR:', err)
@@ -8458,7 +8458,7 @@ case 'joingc':
                     if (!isUrl(args[0]) && !args[0].includes('whatsapp.com')) return reply('Link Invalid!')
                     reply(mess.wait)
                     let result = args[0].split('https://chat.whatsapp.com/')[1]
-                    await EliteProTech.groupAcceptInvite(result).then((res) => reply(json(res))).catch((err) => reply(json(err)))
+                    await ShadowNexus.groupAcceptInvite(result).then((res) => reply(json(res))).catch((err) => reply(json(err)))
                 } catch {
                     reply('Failed to join the Group')
                 }
@@ -8467,7 +8467,7 @@ case 'joingc':
                 if (!isCreator) return reply(mess.owner)
                 reply('Wait a moment, currently retrieving your session file')
                 let sesi = await fs.readFileSync('./session/creds.json')
-                EliteProTech.sendMessage(m.chat, {
+                ShadowNexus.sendMessage(m.chat, {
                     document: sesi,
                     mimetype: 'application/json',
                     fileName: 'creds.json'
@@ -8552,7 +8552,7 @@ break
 case 'mode': {
     if (!isCreator) return reply(mess.owner);
 
-    if (!text) return reply(`Mode: ${EliteProTech.public ? 'public' : 'private'} | Options: ${prefix}mode private → PRIVATE, ${prefix}mode public → PUBLIC`);
+    if (!text) return reply(`Mode: ${ShadowNexus.public ? 'public' : 'private'} | Options: ${prefix}mode private → PRIVATE, ${prefix}mode public → PUBLIC`);
 
     let input = text.toLowerCase();
 
@@ -8560,12 +8560,12 @@ case 'mode': {
         return reply(`Use:\n${prefix}mode public\n${prefix}mode private`);
     }
 
-    EliteProTech.public = input === 'public';
+    ShadowNexus.public = input === 'public';
 
     global.botMode = input;
     saveSettings();
 
-    await EliteProTech.sendMessage(from, {
+    await ShadowNexus.sendMessage(from, {
         react: {
             text: '✅',
             key: m.key
@@ -8589,12 +8589,12 @@ case 'setppbot': {
     if (!/image/.test(mime)) return reply(`Send/Reply image with caption ${prefix + command}`);
     if (/webp/.test(mime)) return reply(`Send/Reply image with caption ${prefix + command}`);
     
-    const medis = await EliteProTech.downloadAndSaveMediaMessage(quoted, 'ppbot.jpeg');
+    const medis = await ShadowNexus.downloadAndSaveMediaMessage(quoted, 'ppbot.jpeg');
     
     if (args[0] === 'full') {
         const { img } = await generateProfilePicture(medis);
         
-        await EliteProTech.query({
+        await ShadowNexus.query({
             tag: 'iq',
             attrs: {
                 to: botNumber,
@@ -8611,7 +8611,7 @@ case 'setppbot': {
         fs.unlinkSync(medis);
         reply(mess.done);
     } else {
-        await EliteProTech.updateProfilePicture(botNumber, { url: medis });
+        await ShadowNexus.updateProfilePicture(botNumber, { url: medis });
         fs.unlinkSync(medis);
         reply(mess.done);
     }
@@ -8629,7 +8629,7 @@ case 'block': {
     if (!target) return reply(`_Unable to identify user to block._`);
 
     try {
-        await EliteProTech.updateBlockStatus(target, 'block');
+        await ShadowNexus.updateBlockStatus(target, 'block');
         reply(`✅ Blocked: @${target.split('@')[0]}`, { mentions: [target] });
     } catch (err) {
         reply(`❌ Failed to block: ${err.message}`);
@@ -8648,7 +8648,7 @@ case 'unblock': {
     if (!target) return reply(`_Unable to identify user to unblock._`);
 
     try {
-        await EliteProTech.updateBlockStatus(target, 'unblock');
+        await ShadowNexus.updateBlockStatus(target, 'unblock');
         reply(`✅ Unblocked: @${target.split('@')[0]}`, { mentions: [target] });
     } catch (err) {
         reply(`❌ Failed to unblock: ${err.message}`);
@@ -8658,7 +8658,7 @@ break
             case 'left':
                 if (!isCreator) return reply(mess.owner)
                 if (!m.isGroup) return reply(mess.group)
-                await EliteProTech.groupLeave(m.chat)
+                await ShadowNexus.groupLeave(m.chat)
                 break
             case 'backup':
                 if (!isCreator) return reply(mess.owner)
@@ -8666,7 +8666,7 @@ break
                 reply(mess.wait)
                 exec('zip backup.zip *')
                 let malas = await fs.readFileSync('./backup.zip')
-                await EliteProTech.sendMessage(m.chat, {
+                await ShadowNexus.sendMessage(m.chat, {
                     document: malas,
                     mimetype: 'application/zip',
                     fileName: 'backup.zip'
@@ -8678,19 +8678,19 @@ break
             case 'bcgroup': {
                 if (!isCreator) return reply(mess.owner)
                 if (!text) return reply(`Which text?\n\nExample : ${prefix + command} It's holiday tomorrow `)
-                let getGroups = await EliteProTech.groupFetchAllParticipating()
+                let getGroups = await ShadowNexus.groupFetchAllParticipating()
                 let groups = Object.entries(getGroups).slice(0).map(entry => entry[1])
                 let anu = groups.map(v => v.id)
                 reply(`Send Broadcast To ${anu.length} Group Chat, End Time ${anu.length * 1.5} second`)
                 for (let i of anu) {
                     await sleep(1500)
                     let a = '```' + `\n\n${text}\n\n` + '```' + '\n\n\nʙʀᴏᴀᴅᴄᴀsᴛ'
-                    EliteProTech.sendMessage(i, {
+                    ShadowNexus.sendMessage(i, {
                         text: a,
                         contextInfo: {
                             externalAdReply: {
                                 showAdAttribution: true,
-                                title: 'Broadcast By ElitePro',
+                                title: 'Broadcast By SHADOW NEXUS ULTRA',
                                 body: `Sent ${i.length} Group`,
                                 thumbnailUrl: 'https://graph.org/file/3e81c19e2e4424a41eca2.jpg',
                                 sourceUrl: global.link,
@@ -8707,7 +8707,7 @@ case 'getcase': {
 if (!isCreator) return reply(mess.owner)
 if (!q) return reply('❌ Provide a case name.')
 try {
-const data = fs.readFileSync("./ElitePro.js", "utf8")
+const data = fs.readFileSync("./ShadowNexus.js", "utf8")
 const result = data.split(`case '${q}'`)
 if (result.length < 2) return reply('❌ Case not found.')
 const caseCode = "case '" + q + "'" + result[1].split("break")[0] + "break"
@@ -8730,7 +8730,7 @@ if (!m.quoted) return reply('Reply to a message you want to delete.')
         participant: m.isGroup ? m.quoted.sender : undefined
     };
     
-    await EliteProTech.sendMessage(m.chat, { delete: key });
+    await ShadowNexus.sendMessage(m.chat, { delete: key });
 }
 break
 case 'closetime':
@@ -8769,7 +8769,7 @@ switch (unitClose) {
 
 reply(`Close time ${amountClose} ${unitClose} starting from now`);
 setTimeout(async () => {
-    await EliteProTech.groupSettingUpdate(m.chat, 'announcement');
+    await ShadowNexus.groupSettingUpdate(m.chat, 'announcement');
     reply('*Closed* - Group closed by admin. Now only admins can send messages.');
 }, timerClose);
 break;
@@ -8805,7 +8805,7 @@ switch (unitOpen) {
 
 reply(`Open time ${amountOpen} ${unitOpen} starting from now`);
 setTimeout(async () => {
-    await EliteProTech.groupSettingUpdate(m.chat, 'not_announcement');
+    await ShadowNexus.groupSettingUpdate(m.chat, 'not_announcement');
     reply('*Opened* - The group is opened by admin. Now members can send messages.');
 }, timerOpen);
 break
@@ -8829,7 +8829,7 @@ case 'kick': {
     }
 
     try {
-        const metadata = await EliteProTech.groupMetadata(m.chat);
+        const metadata = await ShadowNexus.groupMetadata(m.chat);
         const members = metadata.participants || [];
 
         // Find the member whichever ID format was given (lid or phone jid)
@@ -8845,7 +8845,7 @@ case 'kick': {
 
         if (member.admin) return reply('❌ I can\'t kick an admin. Demote them first.');
 
-        await EliteProTech.groupParticipantsUpdate(m.chat, [removeId], 'remove');
+        await ShadowNexus.groupParticipantsUpdate(m.chat, [removeId], 'remove');
         reply(`✅ ${shownNumber} has been removed successfully!`);
     } catch (e) {
         console.error(e);
@@ -8874,7 +8874,7 @@ case 'add': {
     }
 
     try {
-        await EliteProTech.groupParticipantsUpdate(m.chat, [target], 'add');
+        await ShadowNexus.groupParticipantsUpdate(m.chat, [target], 'add');
         reply(`✅ ${number} has been added successfully!`);
     } catch (e) {
         console.error(e);
@@ -8896,13 +8896,13 @@ let blockwwwww = m.mentionedJid[0]
     ? m.quoted.sender
     : text.replace(/[^0-9]/g, '') + '@s.whatsapp.net'
 
-await EliteProTech.groupParticipantsUpdate(
+await ShadowNexus.groupParticipantsUpdate(
     m.chat,
     [blockwwwww],
     'promote'
 )
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
     react: {
         text: '✅',
         key: m.key
@@ -8923,9 +8923,9 @@ let user = m.mentionedJid[0]
 ? m.quoted.sender
 : text.replace(/[^0-9]/g, '') + '@s.whatsapp.net'
 
-await EliteProTech.groupParticipantsUpdate(m.chat, [user], 'demote')
+await ShadowNexus.groupParticipantsUpdate(m.chat, [user], 'demote')
 
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
 react: {
 text: '✅',
 key: m.key
@@ -8938,7 +8938,7 @@ if (!m.isGroup) return reply(mess.group)
 if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin)
 if (!isBotAdmins) return reply(mess.botAdmin)
 if (!text) return reply('✏️ Please provide the new *group name*!')
-await EliteProTech.groupUpdateSubject(m.chat, text)
+await ShadowNexus.groupUpdateSubject(m.chat, text)
     .then(() => reply(mess.success))
     .catch((err) => reply(json(err)))
 break
@@ -8950,7 +8950,7 @@ if (!isBotAdmins) return reply(mess.botAdmin)
 if (!q) return reply('📝 Please provide the new *group description*!')
 
 try {
-await EliteProTech.groupUpdateDescription(m.chat, q)
+await ShadowNexus.groupUpdateDescription(m.chat, q)
 reply('✅ Done successfully changed the group description')
 } catch (err) {
 reply(JSON.stringify(err))
@@ -8967,12 +8967,12 @@ if (!isBotAdmins) return reply(mess.botAdmin)
 if (!quoted) return reply(`Send/Reply Image With Caption ${prefix + command}`)
                 if (!/image/.test(mime)) return reply(`Send/Reply Image With Caption ${prefix + command}`)
                 if (/webp/.test(mime)) return reply(`Send/Reply Image With Caption ${prefix + command}`)
-                var medis = await EliteProTech.downloadAndSaveMediaMessage(quoted, 'ppbot.jpeg')
+                var medis = await ShadowNexus.downloadAndSaveMediaMessage(quoted, 'ppbot.jpeg')
                 if (args[0] == 'full') {
                     var {
                         img
                     } = await generateProfilePicture(medis)
-                    await EliteProTech.query({
+                    await ShadowNexus.query({
                         tag: 'iq',
                         attrs: {
                             to: m.chat,
@@ -8990,7 +8990,7 @@ if (!quoted) return reply(`Send/Reply Image With Caption ${prefix + command}`)
                     fs.unlinkSync(medis)
                     reply(mess.done)
                 } else {
-                    var memeg = await EliteProTech.updateProfilePicture(m.chat, {
+                    var memeg = await ShadowNexus.updateProfilePicture(m.chat, {
                         url: medis
                     })
                     fs.unlinkSync(medis)
@@ -9013,7 +9013,7 @@ case 'tagall': {
         teks += `➤ @${mem.id.split('@')[0]}\n`
         mentions.push(mem.id)
     }
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         text: teks.trim(),
         mentions
     }, { quoted: m })
@@ -9026,7 +9026,7 @@ case 'everyone': {
 
     const subject = q ? q : 'Hello everyone 👋'
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         text: '@' + m.chat,
         contextInfo: {
             mentionedJid: participants.map(x => x.id),
@@ -9045,7 +9045,7 @@ case 'hidetag':
 if (!m.isGroup) return reply(mess.group)
 if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin)
 if (!isBotAdmins) return reply(mess.botAdmin)
-EliteProTech.sendMessage(m.chat, {
+ShadowNexus.sendMessage(m.chat, {
                     text: q ? q : '',
                     mentions: participants.map(a => a.id)
                 }, {
@@ -9057,7 +9057,7 @@ if (!m.isGroup) return reply(mess.group)
 if (!isBotAdmins) return reply(mess.botAdmin)
 if (!isAdmins) return reply(mess.admin)
 if (!m.quoted) return reply(`Reply messages with captions ${prefix + command}`)
-                EliteProTech.sendMessage(m.chat, {
+                ShadowNexus.sendMessage(m.chat, {
                     forward: m.quoted.fakeObj,
                     mentions: participants.map(a => a.id)
                 })
@@ -9067,9 +9067,9 @@ if (!m.isGroup) return reply(mess.group)
 if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin)
 if (!isBotAdmins) return reply(mess.botAdmin)
 if (args[0] === 'close') {
-                    await EliteProTech.groupSettingUpdate(m.chat, 'announcement').then((res) => reply(`🔒 Group has been *closed* — only admins can send messages.`)).catch((err) => reply(json(err)))
+                    await ShadowNexus.groupSettingUpdate(m.chat, 'announcement').then((res) => reply(`🔒 Group has been *closed* — only admins can send messages.`)).catch((err) => reply(json(err)))
                 } else if (args[0] === 'open') {
-                    await EliteProTech.groupSettingUpdate(m.chat, 'not_announcement').then((res) => reply(`✅ Group has been *opened* — members can now send messages.`)).catch((err) => reply(json(err)))
+                    await ShadowNexus.groupSettingUpdate(m.chat, 'not_announcement').then((res) => reply(`✅ Group has been *opened* — members can now send messages.`)).catch((err) => reply(json(err)))
                 } else {
                   reply(`⚙️ Usage: - *${prefix + command} open - ${prefix + command} close*`)
                 }
@@ -9079,9 +9079,9 @@ if (!m.isGroup) return reply(mess.group)
 if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin)
 if (!isBotAdmins) return reply(mess.botAdmin)
 if (args[0] === 'open') {
-                    await EliteProTech.groupSettingUpdate(m.chat, 'unlocked').then((res) => reply(`Successfully Opened Group Edit Info🧑‍💻️`)).catch((err) => reply(json(err)))
+                    await ShadowNexus.groupSettingUpdate(m.chat, 'unlocked').then((res) => reply(`Successfully Opened Group Edit Info🧑‍💻️`)).catch((err) => reply(json(err)))
                 } else if (args[0] === 'close') {
-                    await EliteProTech.groupSettingUpdate(m.chat, 'locked').then((res) => reply(`Successfully Closed Group Edit Info🕊️`)).catch((err) => reply(json(err)))
+                    await ShadowNexus.groupSettingUpdate(m.chat, 'locked').then((res) => reply(`Successfully Closed Group Edit Info🕊️`)).catch((err) => reply(json(err)))
                 } else {
                     reply(`Mode ${command}\n\n\nType ${prefix + command}on/off`)
                 }
@@ -9092,15 +9092,15 @@ case 'invite': {
     if (!m.isGroup) return reply(mess.group);
     if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin);
     if (!isBotAdmins) return reply(mess.botAdmin);
-    const inviteCode = await EliteProTech.groupInviteCode(m.chat);
+    const inviteCode = await ShadowNexus.groupInviteCode(m.chat);
     const groupLink = `https://chat.whatsapp.com/${inviteCode}`;
     let groupPic;
     try {
-        groupPic = await EliteProTech.profilePictureUrl(m.chat, "image");
+        groupPic = await ShadowNexus.profilePictureUrl(m.chat, "image");
     } catch {
-        groupPic = "https://eliteprotech-url.zone.id/1766280889140k1p5o0.jpg";
+        groupPic = "https://shadow-nexus-pair.vercel.app/assets/menu.jpg";
     }
-    await sendButtons(EliteProTech, m.chat, {
+    await sendButtons(ShadowNexus, m.chat, {
         image: { url: groupPic },
         text: `👥 *${groupMetadata.subject}*
 
@@ -9109,7 +9109,7 @@ Invite your friends using the link below.
 🔗 ${groupLink}
 
 👇 Tap the *Join Group* button below to join instantly or copy the invite link to share with others.`,
-        footer: "ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ©",
+        footer: "ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ©",
         buttons: [
             {
                 name: "cta_url",
@@ -9136,14 +9136,14 @@ case 'resetlink':
 if (!m.isGroup) return reply(mess.group)
 if (!isAdmins && !isGroupOwner && !isCreator) return reply(mess.admin)
 if (!isBotAdmins) return reply(mess.botAdmin)
-await EliteProTech.groupRevokeInvite(m.chat)
+await ShadowNexus.groupRevokeInvite(m.chat)
                     .then(res => {
                         reply(`Successful Reset, Group Invite Link ${groupMetadata.subject}`)
                     }).catch((err) => reply(json(err)))
 break
 case 'runtime':
 case 'uptime': {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: "⚙️", key: m.key }
     });
     const uptime = process.uptime();
@@ -9172,11 +9172,11 @@ case 'uptime': {
             }
         },
         {
-            userJid: EliteProTech.user.id,
+            userJid: ShadowNexus.user.id,
             quoted: m
         }
     );
-    await EliteProTech.relayMessage(m.chat, msg.message, {
+    await ShadowNexus.relayMessage(m.chat, msg.message, {
         messageId: msg.key.id
     });
     break;
@@ -9184,17 +9184,17 @@ case 'uptime': {
 case 'sc':
 case 'script':
 case 'repo': {
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: "⏳", key: m.key }
     })
 
     try {
-        const repoOwner = "EliteProTech"
-        const repoName = "ELITE-PRO-V1"
+        const repoOwner = "ShadowNexus"
+        const repoName = "SHADOW-NEXUS-ULTRA"
         const apiUrl = `https://api.github.com/repos/${repoOwner}/${repoName}`
 
         const { data: repo } = await axios.get(apiUrl)
-        const repoMessage = `*ELITE-PRO-V1 Repository*
+        const repoMessage = `*SHADOW-NEXUS-ULTRA Repository*
 
 ${repo.description || "No description provided"}.
 
@@ -9203,51 +9203,51 @@ ${repo.description || "No description provided"}.
 - *Stars:* ${repo.stargazers_count}
 - *Forks:* ${repo.forks_count}
 
-Community: https://t.me/eliteprotechs
+Community: https://shadow-nexus-pair.vercel.app
 
 *Repository:* ${repo.html_url}`
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             image: {url: `https://opengraph.githubassets.com/1/${repoOwner}/${repoName}`},
             caption: repoMessage,
             contextInfo: {
                 forwardingScore: 5,
                 isForwarded: true,
                 forwardedNewsletterMessageInfo: {
-                    newsletterName: "ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ-ꜱᴜᴘᴘᴏʀᴛ",
+                    newsletterName: "ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ-ꜱᴜᴘᴘᴏʀᴛ",
                     newsletterJid: "120363432103697741@newsletter"
                 }
             }
         }, { quoted: m })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "✅", key: m.key }
         })
 
     } catch (error) {
         console.log('Repo error:', error.message)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: "❌", key: m.key }
         })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             text: `*BOT INFORMATION*
 
 ⭐ Fork & Star:
-https://github.com/EliteProTech/ELITE-PRO-V1/fork
+https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/fork
 
 🎥 YouTube:
-https://www.youtube.com/@eliteprotechs`
+https://www.youtube.com/@SHADOWNEXUSULTRA`
         }, { quoted: m })
     }
 }
 break
 case 'owner': {
     try {
-        const ownerNumber = EliteProTech.user.id.split('@')[0].split(':')[0];
+        const ownerNumber = ShadowNexus.user.id.split('@')[0].split(':')[0];
         const displayNumber = `+${ownerNumber}`;
-        const ownerName = EliteProTech.user.name || displayNumber;
+        const ownerName = ShadowNexus.user.name || displayNumber;
         const vcard = `BEGIN:VCARD
 VERSION:3.0
 N:;${ownerName};;;
@@ -9256,7 +9256,7 @@ TEL;type=CELL;type=VOICE;waid=${ownerNumber}:${displayNumber}
 X-WA-BIZ-NAME:${ownerName}
 X-WA-BIZ-DESCRIPTION:Yo here's my contact
 END:VCARD`;
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 contacts: {
@@ -9291,7 +9291,7 @@ case 's': {
         
         if (/image/.test(mime)) {
             let media = await m.quoted.download();
-            let encmedia = await EliteProTech.sendImageAsSticker(m.chat, media, m, {
+            let encmedia = await ShadowNexus.sendImageAsSticker(m.chat, media, m, {
                 packname: packname,
                 author: author
             });
@@ -9302,7 +9302,7 @@ case 's': {
                 return reply('Maximum video length for sticker is 10 seconds!');
             
             let media = await m.quoted.download();
-            let encmedia = await EliteProTech.sendVideoAsSticker(m.chat, media, m, {
+            let encmedia = await ShadowNexus.sendVideoAsSticker(m.chat, media, m, {
                 packname: packname,
                 author: author
             });
@@ -9325,10 +9325,10 @@ case 's': {
                 reply(mess.wait)
                 atas = text.split('|')[0] ? text.split('|')[0] : '-'
                 bawah = text.split('|')[1] ? text.split('|')[1] : '-'
-                let dwnld = await EliteProTech.downloadAndSaveMediaMessage(qmsg)
+                let dwnld = await ShadowNexus.downloadAndSaveMediaMessage(qmsg)
                 let fatGans = await TelegraPh(dwnld)
                 let smeme = `https://api.memegen.link/images/custom/${encodeURIComponent(bawah)}/${encodeURIComponent(atas)}.png?background=${fatGans}`
-                let pop = await EliteProTech.sendImageAsSticker(m.chat, smeme, m, {
+                let pop = await ShadowNexus.sendImageAsSticker(m.chat, smeme, m, {
                     packname: packname,
                     author: author
                 })
@@ -9346,12 +9346,12 @@ case 'swm': case 'steal': case 'stickerwm': case 'take': {
 
     if (quoted.isAnimated) {
 
-        const media = await EliteProTech.downloadAndSaveMediaMessage(
+        const media = await ShadowNexus.downloadAndSaveMediaMessage(
             quoted,
             "./database/temp/gifee"
         )
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             from,
             { sticker: fs.readFileSync(media) },
             { quoted:m }
@@ -9363,7 +9363,7 @@ case 'swm': case 'steal': case 'stickerwm': case 'take': {
 
         const media = await quoted.download()
 
-        await EliteProTech.sendImageAsSticker(
+        await ShadowNexus.sendImageAsSticker(
             m.chat,
             media,
             m,
@@ -9375,12 +9375,12 @@ case 'swm': case 'steal': case 'stickerwm': case 'take': {
         if ((quoted.msg || quoted).seconds > 10)
         return reply('Maximum 10 Seconds!')
 
-        const media = await EliteProTech.downloadAndSaveMediaMessage(
+        const media = await ShadowNexus.downloadAndSaveMediaMessage(
             quoted,
             "./database/temp/sticker_video"
         )
 
-        await EliteProTech.sendVideoAsSticker(
+        await ShadowNexus.sendVideoAsSticker(
             m.chat,
             media,
             m,
@@ -9416,7 +9416,7 @@ case 'toimg': {
             return reply('❌ Failed to download the sticker.');
         }
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 image: media,
@@ -9443,13 +9443,13 @@ case 'tovideo': {
     const tempDir = './database/temp'
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '⏳', key: m.key }
         })
 
         if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true })
 
-        media = await EliteProTech.downloadAndSaveMediaMessage(
+        media = await ShadowNexus.downloadAndSaveMediaMessage(
             qmsg,
             `${tempDir}/${Date.now()}`
         )
@@ -9464,19 +9464,19 @@ case 'tovideo': {
             result = fs.readFileSync(media)
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             video: result,
             mimetype: 'video/mp4',
             caption: 'Converted To MP4'
         }, { quoted: m })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
     } catch (err) {
         console.error('tomp4 error:', err)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -9493,15 +9493,15 @@ case 'toaudio': {
         return reply(`Send or reply a video/audio with caption ${prefix + command}`)
     }
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: '⏳', key: m.key }
     })
 
     try {
-        const media = await EliteProTech.downloadMediaMessage(qmsg)
+        const media = await ShadowNexus.downloadMediaMessage(qmsg)
         const audio = await toAudio(media, 'mp4')
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 audio: audio,
@@ -9510,14 +9510,14 @@ case 'toaudio': {
             { quoted: m }
         )
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
     } catch (err) {
         console.error(err)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -9532,14 +9532,14 @@ case 'tovideonote': {
         return reply(`Send or reply a video with caption ${prefix + command}`)
     }
 
-    await EliteProTech.sendMessage(m.chat, {
+    await ShadowNexus.sendMessage(m.chat, {
         react: { text: '⏳', key: m.key }
     })
 
     try {
-        const media = await EliteProTech.downloadMediaMessage(qmsg)
+        const media = await ShadowNexus.downloadMediaMessage(qmsg)
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             m.chat,
             {
                 video: media,
@@ -9549,12 +9549,12 @@ case 'tovideonote': {
             { quoted: m }
         )
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
     } catch (err) {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -9566,12 +9566,12 @@ case 'tovideonote': {
 case 'tomp3': {
 if (!/video/.test(mime) && !/audio/.test(mime)) return reply(`Send/Reply Video/Audio that you want to make into MP3 with caption ${prefix + command}`)
                 reply(mess.wait)
-                let media = await EliteProTech.downloadMediaMessage(qmsg)
+                let media = await ShadowNexus.downloadMediaMessage(qmsg)
                 let audio = await toAudio(media, 'mp4')
-                EliteProTech.sendMessage(m.chat, {
+                ShadowNexus.sendMessage(m.chat, {
                     document: audio,
                     mimetype: 'audio/mp3',
-                    fileName: `Elite.mp3`
+                    fileName: `Shadow.mp3`
                 }, {
                     quoted: m
                 })
@@ -9582,9 +9582,9 @@ if (!/video/.test(mime) && !/audio/.test(mime)) return reply(`Send/Reply Video/A
             case 'toptt': {
                 if (!/video/.test(mime) && !/audio/.test(mime)) return reply(`Reply Video/Audio that you want to make into a VN with caption ${prefix + command}`)
                 reply(mess.wait)
-                let media = await EliteProTech.downloadMediaMessage(qmsg)
+                let media = await ShadowNexus.downloadMediaMessage(qmsg)
                 let audio = await toPTT(media, 'mp4')
-                EliteProTech.sendMessage(m.chat, {
+                ShadowNexus.sendMessage(m.chat, {
                     audio: audio,
                     mimetype: 'audio/mpeg',
                     ptt: true
@@ -9598,11 +9598,11 @@ case 'togif': {
     if (!mime) return reply(`Reply to a sticker or video with caption *${prefix + command}*`)
 
     try {
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '⏳', key: m.key }
         })
 
-        const media = await EliteProTech.downloadAndSaveMediaMessage(qmsg)
+        const media = await ShadowNexus.downloadAndSaveMediaMessage(qmsg)
 
         let result
 
@@ -9616,13 +9616,13 @@ case 'togif': {
             return reply('Only sticker or video is supported')
         }
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             video: { url: result },
             gifPlayback: true,
             caption: 'Converted To GIF'
         }, { quoted: m })
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '✅', key: m.key }
         })
 
@@ -9631,7 +9631,7 @@ case 'togif': {
     } catch (e) {
         console.error(e)
 
-        await EliteProTech.sendMessage(m.chat, {
+        await ShadowNexus.sendMessage(m.chat, {
             react: { text: '❌', key: m.key }
         })
 
@@ -9662,7 +9662,7 @@ if (!imageUrl) return reply("❌ Emoji mix not found.")
 
 let buffer = await getBuffer(imageUrl)
 
-await EliteProTech.sendImageAsSticker(m.chat, buffer, m, {
+await ShadowNexus.sendImageAsSticker(m.chat, buffer, m, {
 packname: global.packname,
 author: global.author
 })
@@ -9677,8 +9677,8 @@ break
             case 'toviewonce': {
                 if (!quoted) return reply(`Reply Image/Video`)
                 if (/image/.test(mime)) {
-                    anuan = await EliteProTech.downloadAndSaveMediaMessage(quoted)
-                    EliteProTech.sendMessage(m.chat, {
+                    anuan = await ShadowNexus.downloadAndSaveMediaMessage(quoted)
+                    ShadowNexus.sendMessage(m.chat, {
                         image: {
                             url: anuan
                         },
@@ -9689,8 +9689,8 @@ break
                         quoted: m
                     })
                 } else if (/video/.test(mime)) {
-                    anuanuan = await EliteProTech.downloadAndSaveMediaMessage(quoted)
-                    EliteProTech.sendMessage(m.chat, {
+                    anuanuan = await ShadowNexus.downloadAndSaveMediaMessage(quoted)
+                    ShadowNexus.sendMessage(m.chat, {
                         video: {
                             url: anuanuan
                         },
@@ -9714,7 +9714,7 @@ case 'qr': {
             scale: 35
         })
 
-        await EliteProTech.sendMessage(from, {
+        await ShadowNexus.sendMessage(from, {
             image: qrBuffer,
             caption: 'Here you go!'
         }, {
@@ -9755,7 +9755,7 @@ const L = await import('./lib/levels.js')
 if (!L.isEnabled(m.chat)) return reply(`ℹ️ The level system is OFF in this group.\nAn admin can turn it on with *${prefix}levelup on*`)
 const targetJid = m.mentionedJid?.[0] || m.quoted?.sender || m.sender
 const stats = L.getStats(m.chat, targetJid)
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
     text: L.levelCard({ tag: `@${targetJid.split('@')[0]}`, ...stats }),
     mentions: [targetJid]
 }, { quoted: m })
@@ -9767,7 +9767,7 @@ const L = await import('./lib/levels.js')
 if (!L.isEnabled(m.chat)) return reply(`ℹ️ The level system is OFF in this group.\nAn admin can turn it on with *${prefix}levelup on*`)
 const rows = L.getTop(m.chat, 10)
 if (!rows.length) return reply('No one has earned XP yet. Start chatting! 💬')
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
     text: L.leaderboardCard(rows),
     mentions: rows.map(r => r.id)
 }, { quoted: m })
@@ -9792,7 +9792,7 @@ if (targetJid) {
         const member = participants.find(p => [p?.id, p?.lid, p?.jid, p?.phoneNumber, p?.pn].some(x => x && normalizeOwnerId(x) === id))
         if (member) pn = normalizeOwnerId(member.phoneNumber || member.jid || member.pn || '')
         if (!pn || isLidOwnerId(pn)) {
-            try { pn = normalizeOwnerId(await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(id) || '') } catch { pn = '' }
+            try { pn = normalizeOwnerId(await ShadowNexus.signalRepository?.lidMapping?.getPNForLID?.(id) || '') } catch { pn = '' }
         }
         ownerId = (pn && !isLidOwnerId(pn)) ? pn.split('@')[0] : id
     }
@@ -9803,7 +9803,7 @@ if (targetJid) {
 } else {
     ownerId = rawOwner.replace(/[^0-9]/g, '')
     if (!ownerId) return reply('Use a valid phone number or LID')
-    const ceknye = await EliteProTech.onWhatsApp(ownerId)
+    const ceknye = await ShadowNexus.onWhatsApp(ownerId)
     if (ceknye.length === 0) return reply('Enter a valid WhatsApp number')
 }
 if (owner.includes(ownerId) || (lidAlias && owner.includes(lidAlias))) return reply('That owner is already added')
@@ -9830,7 +9830,7 @@ if (targetJid) {
         const member = participants.find(p => [p?.id, p?.lid, p?.jid, p?.phoneNumber, p?.pn].some(x => x && normalizeOwnerId(x) === id))
         if (member) pn = normalizeOwnerId(member.phoneNumber || member.jid || member.pn || '')
         if (!pn || isLidOwnerId(pn)) {
-            try { pn = normalizeOwnerId(await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(id) || '') } catch { pn = '' }
+            try { pn = normalizeOwnerId(await ShadowNexus.signalRepository?.lidMapping?.getPNForLID?.(id) || '') } catch { pn = '' }
         }
         candidates = [(pn && !isLidOwnerId(pn)) ? pn.split('@')[0] : '', id]
     }
@@ -9850,7 +9850,7 @@ reply(`✅ ${found[0]} was removed from the owner list`)
 }
 break
 case 'emptychat':
-    EliteProTech.sendMessage(
+    ShadowNexus.sendMessage(
         from,
         {
             text: '\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n',
@@ -9980,21 +9980,21 @@ break
 case 'pairing': case 'pairsite': {
     const pairText = `🔗 *SHADOW NEXUS PAIRING SITE*\n\n${global.pairingSite}\n\nEnter your number, get code, SESSION_ID comes to your private chat.`
     try {
-        await sendInteractiveMessage(EliteProTech, m.chat, { text: pairText, footer: '🌑 SHADOW NEXUS ULTRA', interactiveButtons: [{ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 Open Pairing Site', url: global.pairingSite }) }] }, { quoted: m })
-    } catch { await EliteProTech.sendMessage(m.chat, { text: pairText }, { quoted: m }) }
+        await sendInteractiveMessage(ShadowNexus, m.chat, { text: pairText, footer: '🌑 SHADOW NEXUS ULTRA', interactiveButtons: [{ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 Open Pairing Site', url: global.pairingSite }) }] }, { quoted: m })
+    } catch { await ShadowNexus.sendMessage(m.chat, { text: pairText }, { quoted: m }) }
 }
 break
 case 'menu':
 let timestampe = speed()
 let latensie = speed() - timestampe
-let elitemenuoh = `┏━━━━━━━━━━━━━━━━❍
+let shadowmenuoh = `┏━━━━━━━━━━━━━━━━❍
 ┃ *ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴠɪ ʙᴏᴛ ᴍᴇɴᴜ*
 ┗━━━━━━━━━━━━━❍
 ┏━━━━━━━━━━━━━━━❍
 ┣❍ *ʙᴏᴛ ɪɴғᴏʀᴍᴀᴛɪᴏɴ:*
 ┣❍ *ᴜꜱᴇʀ:* ${pushname}
 ┣❍ *ᴠᴇʀꜱɪᴏɴ:* v1.1.1
-┣❍ *ᴍᴏᴅᴇ:* ${EliteProTech.public ? 'Public' : 'Private'} 
+┣❍ *ᴍᴏᴅᴇ:* ${ShadowNexus.public ? 'Public' : 'Private'} 
 ┣❍ *ᴘʀᴇғɪx:* [ ${prefix} ]
 ┣❍ *ᴏᴡɴᴇʀ:* ${ownername}
 ┣❍ *sᴘᴇᴇᴅ:* ${latensie.toFixed(4)}ms
@@ -10257,18 +10257,18 @@ ${readmore}┏━━━━━━━━━━━━━━━❍
 │𖥟╾ Pairing
 │𖥟╾ Ping
 ┗━━━━━━━━━━━━━━━❍
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`; 
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`; 
 const reactions = ["✅", "🔥", "😎", "👌", "😏", "🌟", "⚡", "💥", "🎉", "🧘", "🥺", "😉", "🔔", "🤫"];
 const randomReaction = reactions[Math.floor(Math.random() * reactions.length)];
-await EliteProTech.sendMessage(m.chat, {
+await ShadowNexus.sendMessage(m.chat, {
     react: { text: randomReaction, key: m.key } 
   }); 
-await EliteProTech.sendMessage(m.chat, {
-  image: elitepropic,
-  caption: elitemenuoh
+await ShadowNexus.sendMessage(m.chat, {
+  image: shadowpic,
+  caption: shadowmenuoh
 }, { quoted: m });
 try {
-  await sendInteractiveMessage(EliteProTech, m.chat, {
+  await sendInteractiveMessage(ShadowNexus, m.chat, {
     text: `🔗 *Pair your bot here:*\n${global.pairingSite}`,
     footer: '🌑 SHADOW NEXUS ULTRA',
     interactiveButtons: [

@@ -58,7 +58,7 @@ if (process.argv[2] !== "--child") {
     process.once("SIGTERM", () => shutdown("SIGTERM"));
     launch();
 } else {
-const { default: EliteProHandlerModule } = await import('./ElitePro.js');
+const { default: ShadowNexusHandlerModule } = await import('./ShadowNexus.js');
 const BOT_ID = 'shadow-nexus-ultra'
 const SETTINGS_FILE = path.join(__dirname, 'database', 'settings.json')
 const OWNER_FILE = path.join(__dirname, 'database', 'owner.json')
@@ -155,7 +155,7 @@ async function restoreBotData(jid) {
         savedSettings = backup.botSettings
         applyBotSettings(backup.botSettings)
         remoteSettingsRestored = true
-        EliteProHandler = EliteProHandlerModule
+        ShadowNexusHandler = ShadowNexusHandlerModule
         console.log('Settings backup restored')
     } catch (err) {
         if (err.response?.status !== 404) console.warn(`Settings restore failed: ${err.message}`)
@@ -210,7 +210,7 @@ const PhoneNumber = require('awesome-phonenumber')
 const NodeCache = require("node-cache")
 const Pino = require("pino")
 const readline = require("readline")
-let EliteProHandler = EliteProHandlerModule
+let ShadowNexusHandler = ShadowNexusHandlerModule
 setupConsoleFilters()
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 3000);
 const INDEX_PATH = path.join(__dirname, 'lib', 'index.html');
@@ -401,7 +401,7 @@ async function promptForPairingNumber() {
    }
 }
 
-async function startEliteProTech() {
+async function startShadowNexus() {
 let { version, isLatest } = await fetchLatestBaileysVersion()
 const {  state, saveCreds } =await useMultiFileAuthState(`./session`)
    if (!state.creds.registered && state.creds.pairingCode) {
@@ -468,7 +468,7 @@ function markMessageProcessed(key) {
 }
 
     const BOT_START_TIME = Date.now()
-    const EliteProTech = makeWASocket({
+    const ShadowNexus = makeWASocket({
         version,
         logger: pino({ level: 'silent' }),
         browser: [ "Ubuntu", "Chrome", "20.0.04" ],
@@ -493,9 +493,9 @@ function markMessageProcessed(key) {
       cachedGroupMetadata: async (jid) => groupMetadataCache.get(jid),
       defaultQueryTimeoutMs: undefined,
    })
-   lidResolverSocket = EliteProTech
-   const _rawGroupMetadata = EliteProTech.groupMetadata.bind(EliteProTech)
-   EliteProTech.groupMetadata = async (jid) => {
+   lidResolverSocket = ShadowNexus
+   const _rawGroupMetadata = ShadowNexus.groupMetadata.bind(ShadowNexus)
+   ShadowNexus.groupMetadata = async (jid) => {
        const cached = groupMetadataCache.get(jid)
        if (cached) return cached
        try {
@@ -509,21 +509,21 @@ function markMessageProcessed(key) {
            return {}
        }
    }
-   EliteProTech.ev.on('groups.update', (updates) => {
+   ShadowNexus.ev.on('groups.update', (updates) => {
        for (const update of updates) {
            if (update?.id) {
                groupMetadataCache.del(update.id)
            }
        }
    })
-   EliteProTech.ev.on('group-participants.update', ({ id }) => {
+   ShadowNexus.ev.on('group-participants.update', ({ id }) => {
        if (id) groupMetadataCache.del(id)
    })
-   EliteProTech.ev.on('lid-mapping.update', ({ lid, pn }) => {
+   ShadowNexus.ev.on('lid-mapping.update', ({ lid, pn }) => {
        storeLidMapping(lid, pn)
    })
 
-   store.bind(EliteProTech.ev)
+   store.bind(ShadowNexus.ev)
 
    if (needsPairing) {
       if (useMobile) throw new Error('Cannot use pairing code with mobile api')
@@ -534,7 +534,7 @@ function markMessageProcessed(key) {
          console.log(chalk.green(`Requesting code for: ${pairingPhoneNumber}`))
          setTimeout(async () => {
             try {
-               const code = await EliteProTech.requestPairingCode(pairingPhoneNumber)
+               const code = await ShadowNexus.requestPairingCode(pairingPhoneNumber)
                console.log(chalk.yellow(`Your Pairing Code: ${code?.match(/.{1,4}/g)?.join("-") || code}`))
             } catch (err) {
                pairingCodeRequested = false
@@ -548,7 +548,7 @@ function markMessageProcessed(key) {
       }
    }
 //AUTO STATUS WATCHER//
-async function resolveStatusTarget(EliteProTech, mek) {
+async function resolveStatusTarget(ShadowNexus, mek) {
     const key = mek?.key || {}
     const candidates = [
         key.participantPn,
@@ -558,7 +558,7 @@ async function resolveStatusTarget(EliteProTech, mek) {
         key.participant,
         mek?.participant,
         mek?.sender
-    ].filter(Boolean).map(jid => EliteProTech.decodeJid?.(jid) || jid)
+    ].filter(Boolean).map(jid => ShadowNexus.decodeJid?.(jid) || jid)
 
     for (const jid of candidates) {
         const phoneJid = normalizePnJid(jid)
@@ -571,7 +571,7 @@ async function resolveStatusTarget(EliteProTech, mek) {
         let phoneJid = getMappedPn(lidJid)
         if (!phoneJid) {
             try {
-                phoneJid = await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(lidJid)
+                phoneJid = await ShadowNexus.signalRepository?.lidMapping?.getPNForLID?.(lidJid)
             } catch {}
         }
         phoneJid = normalizePnJid(phoneJid)
@@ -584,7 +584,7 @@ async function resolveStatusTarget(EliteProTech, mek) {
     return null
 }
 
-async function handleStatusWatcher(EliteProTech, mek) {
+async function handleStatusWatcher(ShadowNexus, mek) {
     try {
         if (!mek?.message || !mek?.key || mek.key.fromMe) return
         if (mek.key.remoteJid !== 'status@broadcast') return
@@ -598,9 +598,9 @@ async function handleStatusWatcher(EliteProTech, mek) {
         const msgId = mek.key.id
 
 
-        const participantJid = await resolveStatusTarget(EliteProTech, mek)
+        const participantJid = await resolveStatusTarget(ShadowNexus, mek)
         if (!participantJid) return
-        const ownPn = normalizePnJid(state.creds.me?.id || EliteProTech.user?.id)
+        const ownPn = normalizePnJid(state.creds.me?.id || ShadowNexus.user?.id)
         if (ownPn && participantJid === ownPn) return
 
         const statusKey = {
@@ -613,7 +613,7 @@ async function handleStatusWatcher(EliteProTech, mek) {
 
         if (global.autoviewstatus) {
             try {
-                await EliteProTech.readMessages([statusKey])
+                await ShadowNexus.readMessages([statusKey])
             } catch (err) {
                 console.error('❌ Status view error:', err.message)
             }
@@ -623,7 +623,7 @@ async function handleStatusWatcher(EliteProTech, mek) {
 
         const emoji = global.autolikestatusEmoji || '💚'
 
-        await EliteProTech.sendMessage(
+        await ShadowNexus.sendMessage(
             'status@broadcast',
             {
                 react: {
@@ -643,7 +643,7 @@ async function handleStatusWatcher(EliteProTech, mek) {
     }
 }
 //ANTISTATUS GROUP WATCHER//
-async function handleAntiStatus(EliteProTech, mek) {
+async function handleAntiStatus(ShadowNexus, mek) {
     try {
         if (!mek?.message || !mek?.key) return
 
@@ -661,7 +661,7 @@ async function handleAntiStatus(EliteProTech, mek) {
 
         if (!data[from]?.enabled) return
 
-        const metadata = await EliteProTech.groupMetadata(from)
+        const metadata = await ShadowNexus.groupMetadata(from)
         const admins = metadata.participants
             .filter(v => v.admin !== null)
             .map(v => v.id)
@@ -676,10 +676,10 @@ async function handleAntiStatus(EliteProTech, mek) {
 
         data[from].users[sender] += 1
 
-        await EliteProTech.sendMessage(from, { delete: mek.key })
+        await ShadowNexus.sendMessage(from, { delete: mek.key })
 
         if (mode === 'delete') {
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 text: `⚠️ @${sender.split('@')[0]} status mention not allowed.`,
                 mentions: [sender]
             }, { quoted: mek })
@@ -688,7 +688,7 @@ async function handleAntiStatus(EliteProTech, mek) {
         if (mode === 'warn') {
             const count = data[from].users[sender]
 
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 text: `⚠️ Warning ${count}/${limit} @${sender.split('@')[0]}`,
                 mentions: [sender]
             }, { quoted: mek })
@@ -698,16 +698,16 @@ async function handleAntiStatus(EliteProTech, mek) {
             const count = data[from].users[sender]
 
             if (count >= limit) {
-                await EliteProTech.groupParticipantsUpdate(from, [sender], 'remove')
+                await ShadowNexus.groupParticipantsUpdate(from, [sender], 'remove')
 
-                await EliteProTech.sendMessage(from, {
+                await ShadowNexus.sendMessage(from, {
                     text: `🚫 @${sender.split('@')[0]} removed (limit ${limit}).`,
                     mentions: [sender]
                 }, { quoted: mek })
 
                 data[from].users[sender] = 0
             } else {
-                await EliteProTech.sendMessage(from, {
+                await ShadowNexus.sendMessage(from, {
                     text: `⚠️ Warning ${count}/${limit}`,
                     mentions: [sender]
                 }, { quoted: mek })
@@ -715,9 +715,9 @@ async function handleAntiStatus(EliteProTech, mek) {
         }
 
         if (mode === 'kick') {
-            await EliteProTech.groupParticipantsUpdate(from, [sender], 'remove')
+            await ShadowNexus.groupParticipantsUpdate(from, [sender], 'remove')
 
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 text: `🚫 @${sender.split('@')[0]} removed for status mention.`,
                 mentions: [sender]
             }, { quoted: mek })
@@ -768,7 +768,7 @@ function loadEmojis() {
 
 loadEmojis()
 
-async function handleAutoReact(EliteProTech, mek) {
+async function handleAutoReact(ShadowNexus, mek) {
     try {
         if (!mek?.key || mek.key.fromMe || !mek.key.remoteJid) return
         if (!global.autoreact || emojis.length < 1) return
@@ -781,7 +781,7 @@ async function handleAutoReact(EliteProTech, mek) {
         const chatType = jid.endsWith('@g.us') ? 'Group' : 'DM'
         const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)]
 
-        await EliteProTech.sendMessage(jid, {
+        await ShadowNexus.sendMessage(jid, {
             react: {
                 text: randomEmoji,
                 key: mek.key
@@ -795,7 +795,7 @@ async function handleAutoReact(EliteProTech, mek) {
     }
 }
 //CHATBOT CODES//
-async function handleChatbot(EliteProTech,mek){
+async function handleChatbot(ShadowNexus,mek){
     try{
         if(!mek?.message||!mek?.key||mek.key.fromMe)return
         const from=mek.key.remoteJid
@@ -829,10 +829,9 @@ You're SHADOW NEXUS ULTRA, an intelligent assistant developed by Chinedu (cyrili
 
 Owner: Chinedu-md
 WhatsApp: https://wa.me/254736005591
-Telegram: https://t.me/eliteprotechs
-Website: https://eliteprotech.zone.id/
-YouTube: https://www.youtube.com/@eliteprotechs
-GitHub: https://eliteproverified.vercel.app/
+Website: https://shadow-nexus-pair.vercel.app
+YouTube: https://www.youtube.com/@SHADOWNEXUSULTRA
+GitHub: https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA
 
 Services Guide:
 - If someone requests a song, reply: ".play [song name]".
@@ -844,20 +843,20 @@ Services Guide:
 Conversation History:
 ${history}
         `.trim()
-        await EliteProTech.sendPresenceUpdate('composing',from)
+        await ShadowNexus.sendPresenceUpdate('composing',from)
         await new Promise(resolve=>setTimeout(resolve,1000))
         const apiUrl=`https://eliteprotech-apis.zone.id/ai/talkai?q=${encodeURIComponent(text)}`
         const response=await axios.get(apiUrl,{headers:{Accept:'*/*','User-Agent':'Mozilla/5.0'},timeout:30000})
         const botReply=response?.data?.success&&response?.data?.response?response.data.response:'I couldn’t generate a reply at this time. Please try again.'
-        await EliteProTech.sendPresenceUpdate('paused',from)
+        await ShadowNexus.sendPresenceUpdate('paused',from)
         global.userChats[sender].push(`Bot: ${botReply}`)
         if(global.userChats[sender].length>15)global.userChats[sender].shift()
-        await EliteProTech.sendMessage(from,{text:botReply},{quoted:mek})
+        await ShadowNexus.sendMessage(from,{text:botReply},{quoted:mek})
     }catch(err){
         console.error('❌ Chatbot Error:',err.message)
         try{
             const from=mek?.key?.remoteJid
-            if(from)await EliteProTech.sendMessage(from,{text:'❌ An error occurred while processing your message.'},{quoted:mek})
+            if(from)await ShadowNexus.sendMessage(from,{text:'❌ An error occurred while processing your message.'},{quoted:mek})
         }catch(fallbackErr){
             console.error('❌ Failed to send error message:',fallbackErr.message)
         }
@@ -878,7 +877,7 @@ if (!userChatCleanupInterval) {
     userChatCleanupInterval.unref?.()
 }
 //ANTILINK DETECT//
-async function handleAntiLink(EliteProTech, mek) {
+async function handleAntiLink(ShadowNexus, mek) {
     try {
         if (!mek?.message || !mek?.key) return
         if (mek.message.protocolMessage) return
@@ -905,12 +904,12 @@ async function handleAntiLink(EliteProTech, mek) {
         if (!antilinkData[from]?.enabled) return
         const actionType = antilinkData[from].action || 'warn'
         const warnings = antilinkData[from].warnings || {}
-        const groupMetadata = await EliteProTech.groupMetadata(from)
+        const groupMetadata = await ShadowNexus.groupMetadata(from)
         const admins = groupMetadata.participants
             .filter(v => v.admin !== null)
             .map(v => v.id)
         const botJid =
-            EliteProTech.user.id.split(':')[0] + '@s.whatsapp.net'
+            ShadowNexus.user.id.split(':')[0] + '@s.whatsapp.net'
         const botParticipant = groupMetadata.participants.find(
             p => p.jid === botJid
         )
@@ -927,10 +926,10 @@ async function handleAntiLink(EliteProTech, mek) {
         console.log(`🔗 Link detected from ${sender}: ${text}`)
         if (!isBotAdmin) return
         if (actionType === 'delete') {
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 delete: mek.key
             })
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 from,
                 {
                     text: `⚠️ @${sender.split('@')[0]} links are not allowed in this group.`,
@@ -940,10 +939,10 @@ async function handleAntiLink(EliteProTech, mek) {
             )
         }
         else if (actionType === 'kick') {
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 delete: mek.key
             })
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 from,
                 {
                     text: `🚫 @${sender.split('@')[0]} has been removed for sending links.`,
@@ -951,7 +950,7 @@ async function handleAntiLink(EliteProTech, mek) {
                 },
                 { quoted: mek }
             )
-            await EliteProTech.groupParticipantsUpdate(
+            await ShadowNexus.groupParticipantsUpdate(
                 from,
                 [sender],
                 'remove'
@@ -965,10 +964,10 @@ async function handleAntiLink(EliteProTech, mek) {
                 JSON.stringify(antilinkData, null, 2)
             )
             const warnCount = warnings[sender]
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 delete: mek.key
             })
-            await EliteProTech.sendMessage(
+            await ShadowNexus.sendMessage(
                 from,
                 {
                     text: `⚠️ @${sender.split('@')[0]} links are not allowed.\nWarning ${warnCount}/4`,
@@ -977,12 +976,12 @@ async function handleAntiLink(EliteProTech, mek) {
                 { quoted: mek }
             )
             if (warnCount >= 4) {
-                await EliteProTech.groupParticipantsUpdate(
+                await ShadowNexus.groupParticipantsUpdate(
                     from,
                     [sender],
                     'remove'
                 )
-                await EliteProTech.sendMessage(
+                await ShadowNexus.sendMessage(
                     from,
                     {
                         text: `🚫 @${sender.split('@')[0]} has been removed.\nLimit exceeded (4/4).`,
@@ -1005,7 +1004,7 @@ async function handleAntiLink(EliteProTech, mek) {
 //ANTISPAM//
 const spamTracker = new Map()
 const spamSeen = new Set()
-async function handleAntiSpam(EliteProTech, mek) {
+async function handleAntiSpam(ShadowNexus, mek) {
     try {
         if (!mek?.message || !mek?.key || mek.key.fromMe) return
         const from = mek.key.remoteJid
@@ -1034,12 +1033,12 @@ async function handleAntiSpam(EliteProTech, mek) {
         if (list.length <= limit) return
 
         // Over the limit: only now do the (cached) metadata checks
-        const metadata = await EliteProTech.groupMetadata(from)
+        const metadata = await ShadowNexus.groupMetadata(from)
         const participants = metadata.participants || []
         const matches = (p, id) => id && (p.id === id || p.lid === id || p.jid === id || p.phoneNumber === id)
 
         const senderP = participants.find(p => matches(p, sender))
-        const botIds = [EliteProTech.user?.id, EliteProTech.user?.lid]
+        const botIds = [ShadowNexus.user?.id, ShadowNexus.user?.lid]
             .filter(Boolean).map(i => i.replace(/:\d+/, ''))
         const botP = participants.find(p => botIds.some(b => matches(p, b)))
 
@@ -1057,7 +1056,7 @@ async function handleAntiSpam(EliteProTech, mek) {
         spamTracker.delete(trackKey) // reset so the next burst is judged fresh
 
         for (const k of keys) {
-            await EliteProTech.sendMessage(from, { delete: k }).catch(() => {})
+            await ShadowNexus.sendMessage(from, { delete: k }).catch(() => {})
             await new Promise(r => setTimeout(r, 300))
         }
 
@@ -1066,13 +1065,13 @@ async function handleAntiSpam(EliteProTech, mek) {
         const mode = cfg.action || 'warn'
 
         if (mode === 'delete') {
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 text: `🚫 ${tag} stop spamming. Messages deleted.`,
                 mentions: [sender]
             })
         } else if (mode === 'kick') {
-            await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.groupParticipantsUpdate(from, [removeId], 'remove')
+            await ShadowNexus.sendMessage(from, {
                 text: `🚫 ${tag} was removed for spamming.`,
                 mentions: [sender]
             })
@@ -1083,14 +1082,14 @@ async function handleAntiSpam(EliteProTech, mek) {
             const max = cfg.maxWarn || 3
 
             if (count >= max) {
-                await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
-                await EliteProTech.sendMessage(from, {
+                await ShadowNexus.groupParticipantsUpdate(from, [removeId], 'remove')
+                await ShadowNexus.sendMessage(from, {
                     text: `🚫 ${tag} was removed for spamming (${max}/${max} warnings).`,
                     mentions: [sender]
                 })
                 delete cfg.warnings[sender]
             } else {
-                await EliteProTech.sendMessage(from, {
+                await ShadowNexus.sendMessage(from, {
                     text: `⚠️ ${tag} stop spamming. Warning ${count}/${max}`,
                     mentions: [sender]
                 })
@@ -1138,7 +1137,7 @@ const looksLikePrefixCommand = (text) => {
     return true
 }
 
-async function handleAntiBot(EliteProTech, mek) {
+async function handleAntiBot(ShadowNexus, mek) {
     try {
         if (!mek?.message || !mek?.key || mek.key.fromMe) return
         const from = mek.key.remoteJid
@@ -1162,12 +1161,12 @@ async function handleAntiBot(EliteProTech, mek) {
 
         const sender = mek.key.participant || mek.participant
         if (!sender) return
-        const metadata = await EliteProTech.groupMetadata(from)
+        const metadata = await ShadowNexus.groupMetadata(from)
         const participants = metadata.participants || []
         const matches = (p, id) => id && (p.id === id || p.lid === id || p.jid === id || p.phoneNumber === id)
 
         const senderP = participants.find(p => matches(p, sender))
-        const botIds = [EliteProTech.user?.id, EliteProTech.user?.lid]
+        const botIds = [ShadowNexus.user?.id, ShadowNexus.user?.lid]
             .filter(Boolean).map(i => i.replace(/:\d+/, ''))
         const botP = participants.find(p => botIds.some(b => matches(p, b)))
 
@@ -1179,7 +1178,7 @@ async function handleAntiBot(EliteProTech, mek) {
         if (senderP?.admin || isOwner || botIds.some(b => sender === b)) return
         if (!botP?.admin) return
 
-        await EliteProTech.sendMessage(from, { delete: mek.key })
+        await ShadowNexus.sendMessage(from, { delete: mek.key })
             .then(() => console.log('[antibot] deleted message'))
             .catch(e => console.log('[antibot] delete failed:', e.message))
 
@@ -1191,8 +1190,8 @@ async function handleAntiBot(EliteProTech, mek) {
         if (mode === 'delete') return
 
         if (mode === 'kick') {
-            await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.groupParticipantsUpdate(from, [removeId], 'remove')
+            await ShadowNexus.sendMessage(from, {
                 text: `🤖 ${tag} was removed. Bots are not allowed in this group.`,
                 mentions: [sender]
             })
@@ -1211,14 +1210,14 @@ async function handleAntiBot(EliteProTech, mek) {
         const reason = byId ? 'bots are not allowed in this group' : 'other bot commands are not allowed in this group'
 
         if (count >= max) {
-            await EliteProTech.groupParticipantsUpdate(from, [removeId], 'remove')
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.groupParticipantsUpdate(from, [removeId], 'remove')
+            await ShadowNexus.sendMessage(from, {
                 text: `🚫 ${tag} was removed (${max}/${max} warnings).`,
                 mentions: [sender]
             })
             delete cfg.warnings[sender]
         } else {
-            await EliteProTech.sendMessage(from, {
+            await ShadowNexus.sendMessage(from, {
                 text: `⚠️ ${tag} ${reason}. Warning ${count}/${max}`,
                 mentions: [sender]
             })
@@ -1236,7 +1235,7 @@ const CHANNEL_IDS = new Set([
     "120363426406372312@newsletter"
 ])
 const channelReactedMessages = new Set()
-async function handleChannelReact(EliteProTech, mek) {
+async function handleChannelReact(ShadowNexus, mek) {
     let messageKey
     try {
         if (!mek?.message || !mek?.key || mek.key.fromMe) return
@@ -1252,7 +1251,7 @@ async function handleChannelReact(EliteProTech, mek) {
 
         const emojis = ["❤️", "💛", "👍", "💜", "😮", "🤍", "💙", "🔥", "💯", "⚡"]
         const emoji = emojis[Math.floor(Math.random() * emojis.length)]
-        await EliteProTech.newsletterReactMessage(from, String(serverId), emoji)
+        await ShadowNexus.newsletterReactMessage(from, String(serverId), emoji)
     } catch (err) {
         if (messageKey) channelReactedMessages.delete(messageKey)
         console.log("Channel React Error:", err.message)
@@ -1321,12 +1320,12 @@ function getRestorableText(content) {
     return findNestedText(content)
 }
 
-async function restoreMessage(EliteProTech, from, note, msg, quoted, mentions) {
+async function restoreMessage(ShadowNexus, from, note, msg, quoted, mentions) {
     try {
         const rawContent = msg?.message && typeof msg.message === 'object' ? msg.message : msg
         const contentMessage = extractMessageContent(rawContent) || rawContent
         const sendNote = async () =>
-            EliteProTech.sendMessage(from, { text: note, mentions }, { quoted })
+            ShadowNexus.sendMessage(from, { text: note, mentions }, { quoted })
 
         const mediaTypes = [
             ['imageMessage', 'image'],
@@ -1342,7 +1341,7 @@ async function restoreMessage(EliteProTech, from, note, msg, quoted, mentions) {
             const mediaDetails = contentMessage[messageType]
             const downloadableMessage = { ...quoted, message: contentMessage }
             const downloadOptions = {
-                reuploadRequest: EliteProTech.updateMediaMessage.bind(EliteProTech),
+                reuploadRequest: ShadowNexus.updateMediaMessage.bind(ShadowNexus),
                 logger: mediaDownloadLogger
             }
             let media
@@ -1351,7 +1350,7 @@ async function restoreMessage(EliteProTech, from, note, msg, quoted, mentions) {
             } catch (error) {
                 const status = Number(error?.status ?? error?.statusCode ?? error?.output?.statusCode)
                 if (![404, 410].includes(status)) throw error
-                const refreshedMessage = await EliteProTech.updateMediaMessage(downloadableMessage)
+                const refreshedMessage = await ShadowNexus.updateMediaMessage(downloadableMessage)
                 media = await downloadMediaMessage(refreshedMessage, 'buffer', {}, downloadOptions)
             }
             const content = { [contentType]: media }
@@ -1368,20 +1367,20 @@ async function restoreMessage(EliteProTech, from, note, msg, quoted, mentions) {
                 content.mimetype = mediaDetails.mimetype || 'application/octet-stream'
                 if (mediaDetails.caption) content.caption = mediaDetails.caption
             }
-            await EliteProTech.sendMessage(from, content, { quoted })
+            await ShadowNexus.sendMessage(from, content, { quoted })
             return sendNote()
         }
 
         const text = getRestorableText(contentMessage)
         if (text) {
-            return EliteProTech.sendMessage(
+            return ShadowNexus.sendMessage(
                 from,
                 { text: `${note}\n♻️ *Message:* \`\`\`${text}\`\`\``, mentions },
                 { quoted }
             )
         }
 
-        return EliteProTech.sendMessage(
+        return ShadowNexus.sendMessage(
             from,
             {
                 text: `${note}\n❌ *Cannot restore this message type.*`,
@@ -1394,21 +1393,21 @@ async function restoreMessage(EliteProTech, from, note, msg, quoted, mentions) {
     }
 }
 
-async function getChatName(EliteProTech, jid, fallback = jid) {
+async function getChatName(ShadowNexus, jid, fallback = jid) {
     try {
         if (jid.endsWith('@g.us')) {
-            const meta = await EliteProTech.groupMetadata(jid)
+            const meta = await ShadowNexus.groupMetadata(jid)
             return meta.subject || fallback
         }
 
         let phoneJid = getMappedPn(jid)
         if (!phoneJid && normalizeLidJid(jid)) {
             try {
-                phoneJid = await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(jid) || ''
+                phoneJid = await ShadowNexus.signalRepository?.lidMapping?.getPNForLID?.(jid) || ''
                 if (phoneJid) storeLidMapping(jid, phoneJid)
             } catch {}
         }
-        const contact = EliteProTech.contacts?.[phoneJid] || EliteProTech.contacts?.[jid] || {}
+        const contact = ShadowNexus.contacts?.[phoneJid] || ShadowNexus.contacts?.[jid] || {}
         return contact.name || contact.verifiedName || contact.notify || phoneJid?.split('@')[0] || fallback
     } catch {
         return fallback
@@ -1419,7 +1418,7 @@ const handledDeletes = new Map()
 const HANDLED_DELETE_TTL = 10 * 60 * 1000
 const HANDLED_DELETE_LIMIT = 5000
 
-async function handleAntiDeleteEvent(EliteProTech, targetKey, actorKey = {}) {
+async function handleAntiDeleteEvent(ShadowNexus, targetKey, actorKey = {}) {
     if (!getAntiDeleteStatus()) return
     const remoteJid = targetKey?.remoteJid
     const msgId = targetKey?.id
@@ -1452,7 +1451,7 @@ async function handleAntiDeleteEvent(EliteProTech, targetKey, actorKey = {}) {
         if (cached) return cached
         if (normalizeLidJid(jid)) {
             try {
-                const pn = await EliteProTech.signalRepository?.lidMapping?.getPNForLID?.(jid)
+                const pn = await ShadowNexus.signalRepository?.lidMapping?.getPNForLID?.(jid)
                 if (pn) {
                     storeLidMapping(jid, pn)
                     return pn
@@ -1467,10 +1466,10 @@ async function handleAntiDeleteEvent(EliteProTech, targetKey, actorKey = {}) {
     ])
     const whoDeleted = `@${String(deletedBy || '').split('@')[0].split(':')[0]}`
     const whoSent = `@${String(sentBy || '').split('@')[0].split(':')[0]}`
-    const from = EliteProTech.decodeJid(EliteProTech.user?.id || '')
+    const from = ShadowNexus.decodeJid(ShadowNexus.user?.id || '')
     if (!from) return
     const originalChat = old.key?.remoteJid || remoteJid
-    const chatName = await getChatName(EliteProTech, originalChat)
+    const chatName = await getChatName(ShadowNexus, originalChat)
     const note = `╭━━[ *× ANTI DELETE MESSAGES ×* ]━┉
 ┣━ *Deleted:* ${whoDeleted}
 ┣━
@@ -1480,7 +1479,7 @@ async function handleAntiDeleteEvent(EliteProTech, targetKey, actorKey = {}) {
 ╰━━━━━━━━━━━━━━━━━━━━┉`
 
     await restoreMessage(
-        EliteProTech,
+        ShadowNexus,
         from,
         note,
         old.message,
@@ -1489,7 +1488,7 @@ async function handleAntiDeleteEvent(EliteProTech, targetKey, actorKey = {}) {
     )
 }
 
-EliteProTech.ev.on('messages.update', async updates => {
+ShadowNexus.ev.on('messages.update', async updates => {
     if (!Array.isArray(updates)) return
     try {
         for (const update of updates) {
@@ -1500,7 +1499,7 @@ EliteProTech.ev.on('messages.update', async updates => {
             // update.key is the revoke notification's own key, not the target.
             const targetKey = update.message?.protocolMessage?.key || update.key
             const actorKey = update.update?.key || {}
-            await handleAntiDeleteEvent(EliteProTech, targetKey, actorKey)
+            await handleAntiDeleteEvent(ShadowNexus, targetKey, actorKey)
       }
     } catch (err) {
         console.error('[ANTI-DELETE] Failed to process deletion update:', err.message)
@@ -1508,15 +1507,15 @@ EliteProTech.ev.on('messages.update', async updates => {
 })
 	
 
-EliteProTech.ev.on('messages.upsert', async chatUpdate => {
+ShadowNexus.ev.on('messages.upsert', async chatUpdate => {
     try {
         const { messages, type } = chatUpdate
         if (type !== 'notify') return
 		for (const msg of messages) {
             const ts = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp ?? 0) * 1000
             if (ts && ts < BOT_START_TIME) continue
-            handleAntiSpam(EliteProTech, msg)
-            handleAntiBot(EliteProTech, msg)
+            handleAntiSpam(ShadowNexus, msg)
+            handleAntiBot(ShadowNexus, msg)
         }
 		for (const incomingMessage of messages) {
             if (!incomingMessage?.message || !incomingMessage?.key?.id) continue
@@ -1533,7 +1532,7 @@ EliteProTech.ev.on('messages.upsert', async chatUpdate => {
             if (mek.message?.protocolMessage?.type === 0) {
                 try {
                     await handleAntiDeleteEvent(
-                        EliteProTech,
+                        ShadowNexus,
                         mek.message.protocolMessage.key,
                         mek.key || {}
                     )
@@ -1548,27 +1547,27 @@ EliteProTech.ev.on('messages.upsert', async chatUpdate => {
             const isGroup = jid?.endsWith('@g.us')
             const isNewsletter = jid?.endsWith('@newsletter')
             if (isStatus) {
-                handleStatusWatcher(EliteProTech, mek)
+                handleStatusWatcher(ShadowNexus, mek)
                 continue
             }
             if (mek.key.id.startsWith('BAE5') && mek.key.id.length === 16) continue
-            const m = smsg(EliteProTech, mek, store)
-			if (isGroup) trackLevelXp(EliteProTech, m)
-            EliteProHandler(EliteProTech, m, chatUpdate, store)
+            const m = smsg(ShadowNexus, mek, store)
+			if (isGroup) trackLevelXp(ShadowNexus, m)
+            ShadowNexusHandler(ShadowNexus, m, chatUpdate, store)
             if (isGroup) {
-                handleAntiStatus(EliteProTech, mek)
-                handleAntiLink(EliteProTech, mek)
+                handleAntiStatus(ShadowNexus, mek)
+                handleAntiLink(ShadowNexus, mek)
             }
-            if (isNewsletter) handleChannelReact(EliteProTech, mek)
-            handleAutoReact(EliteProTech, mek)
-            handleChatbot(EliteProTech, mek)
+            if (isNewsletter) handleChannelReact(ShadowNexus, mek)
+            handleAutoReact(ShadowNexus, mek)
+            handleChatbot(ShadowNexus, mek)
         }
     } catch (err) {
         console.log(err)
     }
 })
 
-EliteProTech.decodeJid = (jid) => {
+ShadowNexus.decodeJid = (jid) => {
         if (!jid) return jid
         if (/:\d+@/gi.test(jid)) {
             let decode = jidDecode(jid) || {}
@@ -1576,9 +1575,9 @@ EliteProTech.decodeJid = (jid) => {
         } else return jid
 }
 
-EliteProTech.ev.on('contacts.update', update => {
+ShadowNexus.ev.on('contacts.update', update => {
         for (let contact of update) {
-            let id = EliteProTech.decodeJid(contact.id)
+            let id = ShadowNexus.decodeJid(contact.id)
             if (store && store.contacts) store.contacts[id] = {
                 id,
                 name: contact.notify
@@ -1586,41 +1585,41 @@ EliteProTech.ev.on('contacts.update', update => {
         }
 })
 
-    EliteProTech.getName = (jid, withoutContact = false) => {
-        const id = EliteProTech.decodeJid(jid)
-        withoutContact = EliteProTech.withoutContact || withoutContact
+    ShadowNexus.getName = (jid, withoutContact = false) => {
+        const id = ShadowNexus.decodeJid(jid)
+        withoutContact = ShadowNexus.withoutContact || withoutContact
         let v
         if (id.endsWith("@g.us")) return new Promise(async (resolve) => {
             v = store.contacts[id] || {}
-            if (!(v.name || v.subject)) v = EliteProTech.groupMetadata(id) || {}
+            if (!(v.name || v.subject)) v = ShadowNexus.groupMetadata(id) || {}
             resolve(v.name || v.subject || PhoneNumber('+' + id.replace('@s.whatsapp.net', '')).getNumber('international'))
         })
         else v = id === '0@s.whatsapp.net' ? {
                 id,
                 name: 'WhatsApp'
-            } : id === EliteProTech.decodeJid(EliteProTech.user.id) ?
-            EliteProTech.user :
+            } : id === ShadowNexus.decodeJid(ShadowNexus.user.id) ?
+            ShadowNexus.user :
             (store.contacts[id] || {})
         return (withoutContact ? '' : v.name) || v.subject || v.verifiedName || PhoneNumber('+' + jid.replace('@s.whatsapp.net', '')).getNumber('international')
     }
     
 const modeData = { mode: global.botMode }
 
-EliteProTech.public = modeData.mode === 'public'
+ShadowNexus.public = modeData.mode === 'public'
 
-EliteProTech.serializeM = (m) => smsg(EliteProTech, m, store)
+ShadowNexus.serializeM = (m) => smsg(ShadowNexus, m, store)
 
-EliteProTech.ev.on("connection.update", async (s) => {
+ShadowNexus.ev.on("connection.update", async (s) => {
     const { connection, lastDisconnect } = s
     if (connection == "open") {
         reconnecting = false
         modeData.mode = global.botMode
-        EliteProTech.public = global.botMode === 'public'
+        ShadowNexus.public = global.botMode === 'public'
         console.log(chalk.yellow(`]`))
         console.log(chalk.yellow(`✅  ${botname} is now Connected`))
-        console.log(chalk.cyan(`Logged in as: ${EliteProTech.user?.name || 'Unknown'} (${EliteProTech.user?.id?.split(':')[0]})`))
+        console.log(chalk.cyan(`Logged in as: ${ShadowNexus.user?.name || 'Unknown'} (${ShadowNexus.user?.id?.split(':')[0]})`))
         console.log(chalk.yellow(`]`))
-        restoreBotData(EliteProTech.user?.id).catch(() => {})
+        restoreBotData(ShadowNexus.user?.id).catch(() => {})
     }
     if (connection === "close" && lastDisconnect && lastDisconnect.error) {
         if (reconnecting) return
@@ -1644,19 +1643,19 @@ EliteProTech.ev.on("connection.update", async (s) => {
         if (reconnectDelay) {
             await new Promise(resolve => setTimeout(resolve, reconnectDelay))
         }
-        return startEliteProTech()
+        return startShadowNexus()
     }
 })
-EliteProTech.ev.on('creds.update', saveCreds)
+ShadowNexus.ev.on('creds.update', saveCreds)
 
-EliteProTech.sendText = (jid, text, quoted = '', options) => EliteProTech.sendMessage(jid, {
+ShadowNexus.sendText = (jid, text, quoted = '', options) => ShadowNexus.sendMessage(jid, {
         text: text,
         ...options
     }, {
         quoted,
         ...options
     })
-EliteProTech.sendTextWithMentions = async (jid, text, quoted, options = {}) => EliteProTech.sendMessage(jid, {
+ShadowNexus.sendTextWithMentions = async (jid, text, quoted, options = {}) => ShadowNexus.sendMessage(jid, {
         text: text,
         mentions: [...text.matchAll(/@(\d{0,16})/g)].map(v => v[1] + '@s.whatsapp.net'),
         ...options
@@ -1664,7 +1663,7 @@ EliteProTech.sendTextWithMentions = async (jid, text, quoted, options = {}) => E
         quoted
     })
 //WELCOME WATCHER// 
-EliteProTech.ev.on('group-participants.update', async (anu) => {
+ShadowNexus.ev.on('group-participants.update', async (anu) => {
     try {
         const welcomeDBPath = './database/welcome.json';
         let welcomeDB = {};
@@ -1674,7 +1673,7 @@ EliteProTech.ev.on('group-participants.update', async (anu) => {
         const isEnabled = welcomeDB[chatId]?.enabled || global.welcome;
         if (!isEnabled) return;
 
-        const metadata = await EliteProTech.groupMetadata(chatId);
+        const metadata = await ShadowNexus.groupMetadata(chatId);
         const groupName = metadata.subject;
         const groupDesc = metadata.desc || "No description available.";
 
@@ -1691,17 +1690,17 @@ EliteProTech.ev.on('group-participants.update', async (anu) => {
             const userTag = `@${realNum.split("@")[0]}`;
 
             let ppuser;
-            try { ppuser = await EliteProTech.profilePictureUrl(realNum, 'image'); } 
+            try { ppuser = await ShadowNexus.profilePictureUrl(realNum, 'image'); } 
             catch { ppuser = 'https://i.ibb.co/WRsDhwd/img-jxl3d4p3.png'; }
 
-            const updatedMeta = await EliteProTech.groupMetadata(chatId);
+            const updatedMeta = await ShadowNexus.groupMetadata(chatId);
             const memberCount = updatedMeta.participants.length;
 
             const baseContext = {
                 forwardingScore: 5,
                 isForwarded: true,
                 forwardedNewsletterMessageInfo: {
-                    newsletterName: "ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ-ꜱᴜᴘᴘᴏʀᴛ",
+                    newsletterName: "ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ-ꜱᴜᴘᴘᴏʀᴛ",
                     newsletterJid: "120363432103697741@newsletter",
                 },
                 mentionedJid: [realNum],
@@ -1713,9 +1712,9 @@ We now have ${memberCount} members.
 
 *Please Read Group Description:*  
 ${groupDesc}
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`;
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`;
 
-                await EliteProTech.sendMessage(chatId, { image: { url: ppuser }, caption: welcomeText, contextInfo: baseContext }, { quoted: null });
+                await ShadowNexus.sendMessage(chatId, { image: { url: ppuser }, caption: welcomeText, contextInfo: baseContext }, { quoted: null });
             } 
             else if (anu.action === "remove") {
                 const goodbyeText = `*😢 ${userTag} left ${groupName}!*
@@ -1723,9 +1722,9 @@ ${groupDesc}
 Thanks for being part of the community. Hope to see you again! 👋
 
 We now have ${memberCount} members. 👥
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴇʟɪᴛᴇ-ᴘʀᴏ-ᴛᴇᴄʜ`;
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱʜᴀᴅᴏᴡ ɴᴇxᴜꜱ ᴜʟᴛʀᴀ`;
 
-                await EliteProTech.sendMessage(chatId, { image: { url: ppuser }, caption: goodbyeText, contextInfo: baseContext }, { quoted: null });
+                await ShadowNexus.sendMessage(chatId, { image: { url: ppuser }, caption: goodbyeText, contextInfo: baseContext }, { quoted: null });
             }
         }
 
@@ -1734,7 +1733,7 @@ We now have ${memberCount} members. 👥
     }
 }); 
 // === AUTO CALL HANDLER (Decline / Block) ===
-EliteProTech.ev.on("call", async (callEvents) => {
+ShadowNexus.ev.on("call", async (callEvents) => {
     let anticallData;
     try {
         anticallData = JSON.parse(fs.readFileSync('./database/anticall.json'));
@@ -1750,18 +1749,18 @@ EliteProTech.ev.on("call", async (callEvents) => {
                 const callerId = call.from;
                 
                 // Always reject the call
-                await EliteProTech.rejectCall(call.id, callerId);
+                await ShadowNexus.rejectCall(call.id, callerId);
                 
                 if (anticallData.mode === "decline") {
-                    await EliteProTech.sendMessage(callerId, {
+                    await ShadowNexus.sendMessage(callerId, {
                         text: "🚫 Calls are not allowed.\nYour call was auto-declined."
                     });
                     console.log(`❌ Call from ${callerId} auto-declined.`);
                 } else if (anticallData.mode === "block") {
-                    await EliteProTech.sendMessage(callerId, {
+                    await ShadowNexus.sendMessage(callerId, {
                         text: "⛔ Calls are strictly forbidden.\nYou have been *blocked* for calling the bot."
                     });
-                    await EliteProTech.updateBlockStatus(callerId, "block");
+                    await ShadowNexus.updateBlockStatus(callerId, "block");
                     console.log(`⛔ ${callerId} was blocked for calling.`);
                 }
             }
@@ -1799,7 +1798,7 @@ if (!sessionCleanupInterval) {
     sessionCleanupInterval.unref?.()
 }
 ////Sticker code    
-    EliteProTech.sendImageAsSticker = async (jid, path, quoted, options = {}) => {
+    ShadowNexus.sendImageAsSticker = async (jid, path, quoted, options = {}) => {
         let buff = Buffer.isBuffer(path) ? path : /^data:.*?\/.*?;base64,/i.test(path) ? Buffer.from(path.split`,` [1], 'base64') : /^https?:\/\//.test(path) ? await (await getBuffer(path)) : fs.existsSync(path) ? fs.readFileSync(path) : Buffer.alloc(0)
         let buffer
         if (options && (options.packname || options.author)) {
@@ -1808,7 +1807,7 @@ if (!sessionCleanupInterval) {
             buffer = await imageToWebp(buff)
         }
 
-        await EliteProTech.sendMessage(jid, {
+        await ShadowNexus.sendMessage(jid, {
             sticker: {
                 url: buffer
             },
@@ -1818,7 +1817,7 @@ if (!sessionCleanupInterval) {
         })
         return buffer
     }
-    EliteProTech.sendVideoAsSticker = async (jid, path, quoted, options = {}) => {
+    ShadowNexus.sendVideoAsSticker = async (jid, path, quoted, options = {}) => {
         let buff = Buffer.isBuffer(path) ? path : /^data:.*?\/.*?;base64,/i.test(path) ? Buffer.from(path.split`,` [1], 'base64') : /^https?:\/\//.test(path) ? await (await getBuffer(path)) : fs.existsSync(path) ? fs.readFileSync(path) : Buffer.alloc(0)
         let buffer
         if (options && (options.packname || options.author)) {
@@ -1826,7 +1825,7 @@ if (!sessionCleanupInterval) {
         } else {
             buffer = await videoToWebp(buff)
         }
-        await EliteProTech.sendMessage(jid, {
+        await ShadowNexus.sendMessage(jid, {
             sticker: {
                 url: buffer
             },
@@ -1836,7 +1835,7 @@ if (!sessionCleanupInterval) {
         })
         return buffer
     }
-    EliteProTech.downloadAndSaveMediaMessage = async (message, filename, attachExtension = true) => {
+    ShadowNexus.downloadAndSaveMediaMessage = async (message, filename, attachExtension = true) => {
         let quoted = message.msg ? message.msg : message
         let mime = (message.msg || message).mimetype || ''
         let messageType = message.mtype ? message.mtype.replace(/Message/gi, '') : mime.split('/')[0]
@@ -1852,7 +1851,7 @@ if (!sessionCleanupInterval) {
         return trueFileName
     }
 
-    EliteProTech.downloadMediaMessage = async (message) => {
+    ShadowNexus.downloadMediaMessage = async (message) => {
         let mime = (message.msg || message).mimetype || ''
         let messageType = message.mtype ? message.mtype.replace(/Message/gi, '') : mime.split('/')[0]
         const stream = await downloadContentFromMessage(message, messageType)
@@ -1864,7 +1863,7 @@ if (!sessionCleanupInterval) {
         return buffer
     }
     }
-void startEliteProTech()
+void startShadowNexus()
 
 process.on('uncaughtException', function (err) {
 let e = String(err)

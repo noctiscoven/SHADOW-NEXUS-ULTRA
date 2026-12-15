@@ -270,7 +270,7 @@ const APIs = {
         throw new Error("Izumi query: no download URL returned");
     },
 
-    getEliteProTechDownloadByUrl: async youtubeUrl => {
+    getShadowNexusDownloadByUrl: async youtubeUrl => {
         const response = await tryRequest(() =>
             axios.get(
                 `https://yt-dl.officialhectormanuel.workers.dev/?url=${encodeURIComponent(youtubeUrl)}`,
@@ -288,7 +288,7 @@ const APIs = {
         throw new Error("casper audio: no download URL returned");
     },
 
-    getEliteProTechVideoByUrl: async youtubeUrl => {
+    getShadowNexusVideoByUrl: async youtubeUrl => {
         const response = await tryRequest(() =>
             axios.get(
                 `https://apissupreme.vercel.app/media/ytmp4?apikey=supreme&url=${encodeURIComponent(youtubeUrl)}&format=mp4`,

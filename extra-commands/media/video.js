@@ -63,7 +63,7 @@ module.exports = {
       }
 
       // --- Download APIs ---
-      const apiFns = [() => APIs.getEliteProTechVideoByUrl(videoUrl)];
+      const apiFns = [() => APIs.getShadowNexusVideoByUrl(videoUrl)];
       let videoData = null;
       for (const fn of apiFns) {
         try {

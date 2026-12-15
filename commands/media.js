@@ -84,7 +84,7 @@ async function sendCard(sock, from, msg, v, heading, status) {
 /* DOWNLOAD PROVIDERS */
 
 const AUDIO_PROVIDERS = [
-    // FIRST OPTION: ELITEPROTECH API
+    // FIRST OPTION: SHADOW NEXUS ULTRATECH API
     u => `https://api.eliteprotech.site/download/ytmp3?url=${u}`,
     u => `https://apissupreme.vercel.app/media/ytmp3?apikey=supreme&url=${u}`,
     u => `https://api.siputzx.my.id/api/d/ytmp3?url=${u}`,

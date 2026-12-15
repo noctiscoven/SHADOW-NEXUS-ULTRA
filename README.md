@@ -3,6 +3,8 @@ DON'T FORGET TO FORK 🍴 & STAR 🌟 OUR REPO🫠
 ```
 ---
 
+<p align="center"><img src="assets/banner.jpg" alt="SHADOW NEXUS ULTRA" width="100%"></p>
+
 > **CURRENT BOT VERSION ➜ `1.1.1 ⚡`**
 ---
 
@@ -24,21 +26,18 @@ DON'T FORGET TO FORK 🍴 & STAR 🌟 OUR REPO🫠
   <a aria-label="Follow Channel" href="https://whatsapp.com/channel/0029VaXaqHII1rcmdDBBsd3g" target="_blank">
     <img alt="whatsapp" src="https://img.shields.io/badge/Follow Channel-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" />
 </a>
-<a aria-label="Chat me" href="https://t.me/eliteprotechs" target="_blank">
-    <img alt="telegram" src="https://img.shields.io/badge/Telegram Group-24A1DE?style=for-the-badge&logo=telegram&logoColor=white" />
-  </a>
 </p>  
    
  ---
 ## FIRST FORK THE REPOSITORY
 ` CLICK THE FORK BUTTON BELOW `
 
-<a href="https://github.com/EliteProTech/ELITE-PRO-V1/fork"><img title="SHADOW NEXUS ULTRA" src="https://img.shields.io/badge/FORK-BOT%20REPO-h?color=indigo&style=for-the-badge&logo=stackshare"></a>
+<a href="https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/fork"><img title="SHADOW NEXUS ULTRA" src="https://img.shields.io/badge/FORK-BOT%20REPO-h?color=indigo&style=for-the-badge&logo=stackshare"></a>
   
 ## GET SESSION ID BELOW
 > **FROM PAIRING WEB**
 
-<a href='https://eliteprotech-pair.zone.id' target="_blank">
+<a href='https://shadow-nexus-pair.vercel.app' target="_blank">
   <img alt='Pairing Code' src='https://img.shields.io/badge/Get%20Pairing%20Code-orange?style=for-the-badge&logo=opencv&logoColor=black'/>
 </a>
 <br> 
@@ -51,7 +50,7 @@ DON'T FORGET TO FORK 🍴 & STAR 🌟 OUR REPO🫠
 ---
 
 ## FOR PANEL DEPLOYMENT
-- Click on **[DOWNLOAD](https://github.com/EliteProTech/ELITE-PRO-V1/archive/refs/heads/main.zip)** to get zip file🗃.
+- Click on **[DOWNLOAD](https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA/archive/refs/heads/main.zip)** to get zip file🗃.
 - Create a server on your panel
 - Upload zip file 🗃️
 - Unzip it and others
@@ -63,9 +62,9 @@ DON'T FORGET TO FORK 🍴 & STAR 🌟 OUR REPO🫠
 - **Deploy on [Render](https://render.com)** ***Free***
 - **Deploy on [Katabump](https://dashboard.katabump.com/auth/login)** ***Free***
 - **Deploy on [Optiklink](https://optiklink.com/)** ***Free***
-- **Deploy on [Heroku](https://dashboard.heroku.com/new?template=https://github.com/EliteProTech/ELITE-PRO-V1)** ***Paid***
-- **Deploy on [EliteProTech-Host](https://eliteprotech-host.zone.id)** ***Paid***
-- **Deploy on [Prince-Host](https://host.princetechn.com/deploy-bot/ELITE-PRO-V1)** ***Paid***
+- **Deploy on [Heroku](https://dashboard.heroku.com/new?template=https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA)** ***Paid***
+- **Deploy on [ShadowNexus-Host](https://shadow-nexus-pair.vercel.app)** ***Paid***
+- **Deploy on [Prince-Host](https://host.princetechn.com/deploy-bot/SHADOW-NEXUS-ULTRA)** ***Paid***
 ---
 
 ## FOR TERMUX/SSH/UBUNTU
@@ -105,17 +104,17 @@ Paste this after the installation
 
 <p align="left">  
   <!-- Website -->
-  <a href="https://eliteprotech.zone.id/" target="_blank" aria-label="ELITEPRO Website">  
-    <img alt="ELITEPRO Website" src="https://img.shields.io/badge/ELITEPRO WEB-25D366?style=for-the-badge&logo=internetexplorer&logoColor=white" />  
+  <a href="https://shadow-nexus-pair.vercel.app" target="_blank" aria-label="SHADOW NEXUS ULTRA Website">  
+    <img alt="SHADOW NEXUS ULTRA Website" src="https://img.shields.io/badge/SHADOW NEXUS ULTRA WEB-25D366?style=for-the-badge&logo=internetexplorer&logoColor=white" />  
   </a>  
 
   <!-- Other Repo -->
-  <a href="https://github.com/EliteProTech/Elite-Pro-V2" target="_blank" aria-label="Other Repo">  
+  <a href="https://github.com/noctiscoven/SHADOW-NEXUS-ULTRA" target="_blank" aria-label="Other Repo">  
     <img alt="Other Repo" src="https://img.shields.io/badge/OTHER REPO-0E1241?style=for-the-badge&logo=github&logoColor=white" />  
   </a>  
 
   <!-- YouTube -->
-  <a href="https://www.youtube.com/@eliteprotechs" target="_blank" aria-label="Subscribe on YouTube">  
+  <a href="https://www.youtube.com/@SHADOWNEXUSULTRA" target="_blank" aria-label="Subscribe on YouTube">  
     <img alt="YouTube Channel" src="https://img.shields.io/badge/Subscribe-FF0000?style=for-the-badge&logo=youtube&logoColor=white" />  
   </a>  
 </p>
