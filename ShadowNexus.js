@@ -50,7 +50,7 @@ function readOwnerList() {
     }
 }
 
-let _owner = readOwnerList()
+let _owner = [...new Set([...(global.ownerNumbers || []), ...readOwnerList()].map(v => String(v).replace(/[^0-9]/g, '')).filter(Boolean))]
 let owner = [..._owner]
 let shadowpic
 try { shadowpic = fs.readFileSync(path.join(databaseDir, 'shadowpic.jpg')) } catch { shadowpic = null }
