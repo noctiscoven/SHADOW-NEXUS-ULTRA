@@ -19,6 +19,7 @@ import './config.js';
 import { imageToWebp, videoToWebp, writeExifImg, writeExifVid } from './lib/exif.js';
 import { smsg, isUrl, getBuffer, reSize } from './lib/myfunc.js';
 import setupConsoleFilters from './lib/filter.js';
+import { installShadowReplyStyle, cleanContextInfo } from './lib/shadowReply.js';
 import { trackMessage as trackLevelXp } from './lib/levels.js';
 
 const require = createRequire(import.meta.url);
@@ -494,6 +495,7 @@ function markMessageProcessed(key) {
       defaultQueryTimeoutMs: undefined,
    })
    lidResolverSocket = ShadowNexus
+   installShadowReplyStyle(ShadowNexus)
    const _rawGroupMetadata = ShadowNexus.groupMetadata.bind(ShadowNexus)
    ShadowNexus.groupMetadata = async (jid) => {
        const cached = groupMetadataCache.get(jid)
@@ -1543,7 +1545,7 @@ ShadowNexus.ev.on('messages.upsert', async chatUpdate => {
             if (mek.key.id.startsWith('BAE5') && mek.key.id.length === 16) continue
             const m = smsg(ShadowNexus, mek, store)
 			if (isGroup) trackLevelXp(ShadowNexus, m)
-            ShadowNexusHandler(ShadowNexus, m, chatUpdate, store)
+            installShadowReplyStyle(ShadowNexus); ShadowNexusHandler(ShadowNexus, m, chatUpdate, store)
             if (isGroup) {
                 handleAntiStatus(ShadowNexus, mek)
                 handleAntiLink(ShadowNexus, mek)
@@ -1691,11 +1693,10 @@ ShadowNexus.ev.on('group-participants.update', async (anu) => {
             const updatedMeta = await ShadowNexus.groupMetadata(chatId);
             const memberCount = updatedMeta.participants.length;
 
-            const baseContext = {
-                forwardingScore: 5,
-                isForwarded: true,
+            installShadowReplyStyle(ShadowNexus);
+            const baseContext = cleanContextInfo({
                 mentionedJid: [realNum],
-            };
+            });
 
             if (anu.action === "add") {
                 const welcomeText = `*Welcome ${userTag} to ${groupName}!* 🎉
