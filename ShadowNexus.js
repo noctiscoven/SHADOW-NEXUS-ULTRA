@@ -141,14 +141,20 @@ export default async function ShadowNexusHandler(ShadowNexus, m, chatUpdate, sto
         var budy = (typeof m.text === 'string') ? m.text : '';
         const safeBody = (typeof body === 'string' && body.length) ? body : budy;
         const prefix = global.prefix !== undefined ? global.prefix : '.';
-		let isCmd; let command;
-		if (prefix === '') { isCmd = safeBody.trim().length > 0; 
-		command = isCmd ? safeBody.trim().split(/\s+/).shift().toLowerCase() : ''; } 
-		else { isCmd = safeBody.startsWith(prefix) && safeBody[prefix.length] !== ' '; 
-		command = isCmd ? safeBody.slice(prefix.length).trim().split(/\s+/).shift().toLowerCase() : ''; }
-		const args = safeBody.trim().split(/\s+/).slice(1);
-		const full_args = isCmd ? (prefix === '' ? safeBody.trim().slice(command.length).trim() 
-        : safeBody.slice(prefix.length).trim().slice(command.length).trim()) : '';
+		let isCmd; let command; let full_args = '';
+		const trimmedBody = safeBody.trim();
+		if (prefix === '') {
+			isCmd = trimmedBody.length > 0;
+			command = isCmd ? trimmedBody.split(/\s+/).shift().toLowerCase() : '';
+			full_args = isCmd ? trimmedBody.slice(command.length).trim() : '';
+		} else if (trimmedBody.startsWith(prefix)) {
+			// Allow a space (or spaces) between prefix and command: ". ping" works like ".ping"
+			const rest = trimmedBody.slice(prefix.length).trimStart();
+			command = rest ? rest.split(/\s+/).shift().toLowerCase() : '';
+			isCmd = command.length > 0;
+			full_args = isCmd ? rest.slice(command.length).trim() : '';
+		} else { isCmd = false; command = ''; }
+		const args = full_args ? full_args.split(/\s+/) : [];
         const pushname = m.pushName || "user"
         const botNumber = await ShadowNexus.decodeJid(ShadowNexus.user.id)
         const itsMe = m.sender == botNumber ? true : false
@@ -269,7 +275,14 @@ if (global.autorecordtype) {
     await ShadowNexus.sendPresenceUpdate(shadowrecordinfinal, from).catch(() => {})
 }
 
-if (!ShadowNexus.public) {
+// Public/private gate: trust BOTH the socket flag and the saved mode, and
+// keep them in sync so the menu display and actual access can never disagree
+// (a stale socket flag after reconnect/restore was blocking other people
+// even when the bot was set to public).
+const isPublicModeNow = ShadowNexus.public === true || String(global.botMode || '').toLowerCase() === 'public'
+ShadowNexus.public = isPublicModeNow
+global.botMode = isPublicModeNow ? 'public' : 'private'
+if (!isPublicModeNow) {
     if (!isCreator && !m.key.fromMe) { reactCmd('🚫'); return }
 }
 
@@ -8596,7 +8609,7 @@ case 'mode': {
 
     if (!text) return reply(`Mode: ${ShadowNexus.public ? 'public' : 'private'} | Options: ${prefix}mode private → PRIVATE, ${prefix}mode public → PUBLIC`);
 
-    let input = text.toLowerCase();
+    let input = text.trim().toLowerCase().split(/\s+/)[0];
 
     if (!['public', 'private'].includes(input)) {
         return reply(`Use:\n${prefix}mode public\n${prefix}mode private`);
@@ -8614,7 +8627,9 @@ case 'mode': {
         }
     });
 
-    return reply(`Mode successfully changed to ${input}`);
+    return reply(input === 'public'
+        ? `🌐 Mode successfully changed to *PUBLIC*\n\nEveryone can now command the bot, e.g. *${prefix}ping* or *${prefix} ping*`
+        : `🔒 Mode successfully changed to *PRIVATE*\n\nOnly the owner can command the bot now.`);
 }
 break
             case 'setexif':
