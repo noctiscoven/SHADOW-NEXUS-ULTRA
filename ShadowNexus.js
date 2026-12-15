@@ -3158,7 +3158,11 @@ case 'update': {
     if (!isCreator) {
         return reply(mess.owner)
     }
-    const user = 'ShadowNexus'
+    // Multi-user hosting: node_modules is shared between sessions and
+    // this command wipes lib/ + runs npm install — one session must
+    // never change code/modules for the others. Updates are central.
+    if (process.env.SHADOW_MULTI_USER === '1') return reply('🚫 Update is managed centrally on multi-user hosting. Your bot is already on the latest version.')
+    const user = 'noctiscoven'
     const repo = 'SHADOW-NEXUS-ULTRA'
     const branch = 'main'
     const foldersToUpdate = ['lib']
@@ -3620,6 +3624,9 @@ case 'lid': {
 break
 case 'eval':
 case 'ev': {
+    // Multi-user hosting: every session runs as the same OS user, so
+    // eval could read/kill OTHER sessions' files. Disabled for all.
+    if (process.env.SHADOW_MULTI_USER === '1') return reply('🚫 Eval is disabled on multi-user hosting to protect every session.')
     if (!isCreator) return
 
     let code = full_args
@@ -3658,16 +3665,23 @@ case 'npm': {
     if (!text) return reply(`⛔ Please enter an NPM package name and version (optional).\n\n📌 Example:\n${prefix + command} express,latest`);
 
     async function npmdownloader(pkg, pkgver) {
+        // Validate + execFile (no shell): a crafted package name must
+        // never become a shell command on the shared multi-user server.
+        if (!/^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i.test(pkg) ||
+            !/^[a-z0-9-._~^>=<| ]+$/i.test(pkgver)) {
+            return reply('🚫 Invalid package name or version.');
+        }
         try {
+            const { execFile } = await import('node:child_process');
             const filePath = await new Promise((resolve, reject) => {
-                exec(`npm pack ${pkg}@${pkgver}`, (error, stdout) => {
+                execFile('npm', ['pack', `${pkg}@${pkgver}`], { cwd: __dirname, timeout: 120000 }, (error, stdout) => {
                     if (error) {
                         reply('❌ Error while fetching package.');
                         console.error(`exec error: ${error}`);
                         reject(error);
                         return;
                     }
-                    resolve(stdout.trim());
+                    resolve(path.join(__dirname, stdout.trim().split('\n').pop().trim()));
                 });
             });
             
@@ -8499,10 +8513,12 @@ case 'joingc':
                 if (!isCreator) return reply(mess.owner)
                 if (args.length < 1) return reply(`Example ${prefix + command} on/off`)
                 if (q === 'on') {
-                    autoread = true
+                    global.autoread = true
+                    saveSettings()
                     reply(`Successfully changed autoread to ${q}`)
                 } else if (q === 'off') {
-                    autoread = false
+                    global.autoread = false
+                    saveSettings()
                     reply(`Successfully changed autoread to ${q}`)
                 }
                 break
@@ -8510,10 +8526,12 @@ case 'joingc':
                 if (!isCreator) return reply(mess.owner)
                 if (args.length < 1) return reply(`Example ${prefix + command} on/off`)
                 if (q === 'on') {
-                    autoTyping = true
+                    global.autoTyping = true
+                    saveSettings()
                     reply(`Successfully changed auto-typing to ${q}`)
                 } else if (q === 'off') {
-                    autoTyping = false
+                    global.autoTyping = false
+                    saveSettings()
                     reply(`Successfully changed auto-typing to ${q}`)
                 }
                 break
@@ -8521,10 +8539,12 @@ case 'joingc':
                 if (!isCreator) return reply(mess.owner)
                 if (args.length < 1) return reply(`Example ${prefix + command} on/off`)
                 if (q === 'on') {
-                    autoRecording = true
+                    global.autoRecording = true
+                    saveSettings()
                     reply(`Successfully changed auto-recording to ${q}`)
                 } else if (q === 'off') {
-                    autoRecording = false
+                    global.autoRecording = false
+                    saveSettings()
                     reply(`Successfully changed auto-recording to ${q}`)
                 }
                 break
@@ -8532,10 +8552,12 @@ case 'joingc':
                 if (!isCreator) return reply(mess.owner)
                 if (args.length < 1) return reply(`Example ${prefix + command} on/off`)
                 if (q === 'on') {
-                    autorecordtype = true
+                    global.autorecordtype = true
+                    saveSettings()
                     reply(`Successfully changed auto recording and typing to ${q}`)
                 } else if (q === 'off') {
-                    autorecordtype = false
+                    global.autorecordtype = false
+                    saveSettings()
                     reply(`Successfully changed auto recording and typing to ${q}`)
                 }
                 break
@@ -8544,10 +8566,12 @@ case 'joingc':
              if (!isCreator) return reply(mess.owner)
                if (args.length < 1) return reply(`Example ${prefix + command} on/off`)
                if (args[0] === 'on') {
-                  autoviewstatus = true
+                  global.autoviewstatus = true
+                  saveSettings()
                   reply(`📊 Autostatusview has been enabled.`)
                } else if (args[0] === 'off') {
-                  autoviewstatus = false
+                  global.autoviewstatus = false
+                  saveSettings()
                   reply(`📛 Autostatusview has been disabled.`)
                }
             }
@@ -8556,10 +8580,12 @@ case 'joingc':
                 if (!isCreator) return reply(mess.owner)
                 if (args.length < 1) return reply(`Example ${prefix + command} on/off`)
                 if (q == 'on') {
-                    autobio = true
+                    global.autobio = true
+                    saveSettings()
                     reply(`Successfully Changed AutoBio To ${q}`)
                 } else if (q == 'off') {
-                    autobio = false
+                    global.autobio = false
+                    saveSettings()
                     reply(`Successfully Changed AutoBio To ${q}`)
                 }
 break
@@ -8674,12 +8700,26 @@ break
                 if (!m.isGroup) return reply(mess.group)
                 await ShadowNexus.groupLeave(m.chat)
                 break
-            case 'backup':
+            case 'backup': {
                 if (!isCreator) return reply(mess.owner)
                 if (m.isGroup) return reply(mess.private)
                 reply(mess.wait)
-                exec('zip backup.zip *')
-                let malas = await fs.readFileSync('./backup.zip')
+                // Own instance only, unique name, awaited, and never
+                // include session creds, .env or shared node_modules.
+                const { execFile: execFileBackup } = await import('node:child_process')
+                const backupName = `backup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.zip`
+                const backupPath = path.join(__dirname, backupName)
+                try {
+                    await new Promise((resolve, reject) => {
+                        execFileBackup('zip', ['-r', '-q', backupName, 'database', 'config.js', 'package.json',
+                            '-x', 'database/temp/*'], { cwd: __dirname, timeout: 120000 },
+                            (e) => e ? reject(e) : resolve())
+                    })
+                } catch (e) {
+                    return reply('🚫 Backup failed: ' + (e.message || e))
+                }
+                let malas = await fs.readFileSync(backupPath)
+                try { fs.unlinkSync(backupPath) } catch {}
                 await ShadowNexus.sendMessage(m.chat, {
                     document: malas,
                     mimetype: 'application/zip',
@@ -8688,6 +8728,7 @@ break
                     quoted: m
                 })
                 break
+            }
             case 'bcgc':
             case 'bcgroup': {
                 if (!isCreator) return reply(mess.owner)
