@@ -472,7 +472,10 @@ function markMessageProcessed(key) {
     const ShadowNexus = makeWASocket({
         version,
         logger: pino({ level: 'silent' }),
-        browser: [ "Ubuntu", "Chrome", "20.0.04" ],
+        // Android phone-class identity so WhatsApp fans out view-once
+        // originals (.vv). Stock Baileys still sends device:'Desktop'
+        // unless scripts/patch-baileys-android-device.cjs ran (postinstall).
+        browser: [ "Chrome", "Android", "15" ],
         auth: {
         creds: state.creds,
         keys: makeCacheableSignalKeyStore(state.keys, Pino({ level: "fatal" }).child({ level: "fatal" })),
