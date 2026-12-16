@@ -1502,6 +1502,68 @@ ShadowNexus.ev.on('messages.upsert', async ({ messages }) => {
     } catch (err) { console.warn('[ CHANNEL ] Auto-react failed:', err.message) }
 })
 
+// VIEW-ONCE CACHE: WhatsApp strips url/directPath/mediaKey from the
+// quoted copy of a view-once, so .vv cannot download from the quote
+// ("No valid media URL or directPath present"). Pre-download the
+// original on arrival (Android identity makes WhatsApp fan it out)
+// and serve .vv/.vvdm from here by message id.
+const shadowViewOnceCache = new Map()
+global.__shadowViewOnceCache = shadowViewOnceCache
+ShadowNexus.viewOnceCache = shadowViewOnceCache
+function unwrapViewOnceMedia(message) {
+    let cur = message
+    let wrapped = false
+    for (let i = 0; i < 6 && cur; i++) {
+        if (cur.viewOnceMessage?.message) { wrapped = true; cur = cur.viewOnceMessage.message }
+        else if (cur.viewOnceMessageV2?.message) { wrapped = true; cur = cur.viewOnceMessageV2.message }
+        else if (cur.viewOnceMessageV2Extension?.message) { wrapped = true; cur = cur.viewOnceMessageV2Extension.message }
+        else if (cur.ephemeralMessage?.message) { cur = cur.ephemeralMessage.message }
+        else if (cur.documentWithCaptionMessage?.message) { cur = cur.documentWithCaptionMessage.message }
+        else break
+    }
+    if (!cur) return null
+    for (const [key, type] of [['imageMessage', 'image'], ['videoMessage', 'video'], ['audioMessage', 'audio']]) {
+        const media = cur[key]
+        if (media && (wrapped || media.viewOnce)) return { media, type }
+    }
+    return null
+}
+ShadowNexus.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify') return
+    for (const msg of messages || []) {
+        try {
+            const id = msg?.key?.id
+            if (!id || shadowViewOnceCache.has(id)) continue
+            if (!msg.message) {
+                if (msg.messageStubType) console.log('[VV raw] stub type=' + msg.messageStubType + ' id=' + id + ' from=' + (msg.key.remoteJid || ''))
+                continue
+            }
+            const found = unwrapViewOnceMedia(msg.message)
+            if (!found) continue
+            const { media, type: mediaType } = found
+            if (!media.url && !media.directPath) {
+                console.log('[VV raw] view-once without url/directPath id=' + id + ' type=' + mediaType)
+                continue
+            }
+            const stream = await downloadContentFromMessage(media, mediaType)
+            const chunks = []
+            for await (const chunk of stream) chunks.push(chunk)
+            const buffer = Buffer.concat(chunks)
+            if (!buffer.length) continue
+            shadowViewOnceCache.set(id, {
+                buffer,
+                mime: media.mimetype || (mediaType === 'image' ? 'image/jpeg' : mediaType === 'video' ? 'video/mp4' : 'audio/mp4'),
+                caption: media.caption || '',
+                ts: Date.now()
+            })
+            while (shadowViewOnceCache.size > 100) shadowViewOnceCache.delete(shadowViewOnceCache.keys().next().value)
+            console.log('[VV cache] stored id=' + id + ' type=' + mediaType + ' bytes=' + buffer.length)
+        } catch (err) {
+            console.warn('[VV cache] failed:', err.message)
+        }
+    }
+})
+
 ShadowNexus.ev.on('messages.upsert', async chatUpdate => {
     try {
         const { messages, type } = chatUpdate
