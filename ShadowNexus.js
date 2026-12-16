@@ -119,6 +119,47 @@ async function addSignalRepositoryAliases(ShadowNexus, identities) {
     return identities
 }
 
+// Resolve view-once media for .vv/.vvdm. The quoted copy has no
+// url/directPath (WhatsApp strips it), so try: 1) pre-download cache
+// from index.js, 2) stored original message by id, 3) quoted download.
+async function resolveViewOnceMedia(ShadowNexus, m, store) {
+    const quotedId = m.quoted?.id
+    const cache = ShadowNexus.viewOnceCache || global.__shadowViewOnceCache
+    if (quotedId && cache?.has(quotedId)) {
+        const hit = cache.get(quotedId)
+        console.log('[VV] cache hit id=' + quotedId + ' bytes=' + hit.buffer.length)
+        return { media: hit.buffer, mime: hit.mime, caption: hit.caption || '' }
+    }
+    if (quotedId && store?.loadMessage) {
+        try {
+            const original = await store.loadMessage(m.chat, quotedId)
+            let cur = original?.message
+            for (let i = 0; i < 6 && cur; i++) {
+                if (cur.viewOnceMessage?.message) cur = cur.viewOnceMessage.message
+                else if (cur.viewOnceMessageV2?.message) cur = cur.viewOnceMessageV2.message
+                else if (cur.viewOnceMessageV2Extension?.message) cur = cur.viewOnceMessageV2Extension.message
+                else if (cur.ephemeralMessage?.message) cur = cur.ephemeralMessage.message
+                else break
+            }
+            const inner = cur?.imageMessage || cur?.videoMessage || cur?.audioMessage
+            if (inner && (inner.url || inner.directPath)) {
+                const media = await ShadowNexus.downloadMediaMessage(inner)
+                console.log('[VV] stored-original hit id=' + quotedId + ' bytes=' + media.length)
+                return { media, mime: inner.mimetype || '', caption: inner.caption || '' }
+            }
+            console.log('[VV] stored original has no downloadable media id=' + quotedId)
+        } catch (err) {
+            console.warn('[VV] stored-original lookup failed:', err.message)
+        }
+    }
+    let quotedMsg = m.quoted
+    if (quotedMsg.message?.viewOnceMessageV2) quotedMsg.message = quotedMsg.message.viewOnceMessageV2.message
+    else if (quotedMsg.message?.viewOnceMessage) quotedMsg.message = quotedMsg.message.viewOnceMessage.message
+    const mime = quotedMsg?.mimetype || quotedMsg?.msg?.mimetype || ''
+    const media = await quotedMsg.download()
+    return { media, mime, caption: quotedMsg.text || quotedMsg.caption || '' }
+}
+
 export default async function ShadowNexusHandler(ShadowNexus, m, chatUpdate, store) {
     installShadowReplyStyle(ShadowNexus)
     try { const { type, quotedMsg, mentioned, now, fromMe } = m
@@ -1432,19 +1473,7 @@ case 'vv': {
     if (!m.quoted) return reply(`Reply to a *view-once* image, video, or audio.`);
     
     try {
-        // Extract actual view-once message
-        let quotedMsg = m.quoted;
-        
-        // Access the underlying message if it's a view-once
-        if (quotedMsg.message?.viewOnceMessageV2) {
-            quotedMsg.message = quotedMsg.message.viewOnceMessageV2.message;
-        } else if (quotedMsg.message?.viewOnceMessage) {
-            quotedMsg.message = quotedMsg.message.viewOnceMessage.message;
-        }
-        
-        const mime = quotedMsg?.mimetype || quotedMsg?.msg?.mimetype || '';
-        const media = await quotedMsg.download();
-        const caption = quotedMsg.text || quotedMsg.caption || '';
+        const { media, mime, caption } = await resolveViewOnceMedia(ShadowNexus, m, store);
         
         if (/image/.test(mime)) {
             await ShadowNexus.sendMessage(m.chat, {
@@ -1484,17 +1513,7 @@ case 'vvdm': {
             react: { text: "⌛", key: m.key }
         });
         
-        let quotedMsg = m.quoted;
-        
-        if (quotedMsg.message?.viewOnceMessageV2) {
-            quotedMsg.message = quotedMsg.message.viewOnceMessageV2.message;
-        } else if (quotedMsg.message?.viewOnceMessage) {
-            quotedMsg.message = quotedMsg.message.viewOnceMessage.message;
-        }
-        
-        const mime = quotedMsg?.mimetype || quotedMsg?.msg?.mimetype || '';
-        const media = await quotedMsg.download();
-        const caption = quotedMsg.text || quotedMsg.caption || '';
+        const { media, mime, caption } = await resolveViewOnceMedia(ShadowNexus, m, store);
         
         // Send media directly to OWNER’s DM instead of user
         if (/image/.test(mime)) {
