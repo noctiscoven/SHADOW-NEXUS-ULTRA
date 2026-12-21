@@ -5,7 +5,9 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "host": "node hosting/server.js",
+    "check": "node --check index.js && node --check hosting/server.js"
   },
   "author": "SHADOW NEXUS ULTRA",
   "license": "MIT",
