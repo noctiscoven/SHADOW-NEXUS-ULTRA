@@ -67,12 +67,15 @@ function addLog(s, line) {
     if (match) { s.pairingCode = match[1]; s.status = 'pairing'; }
   } else if (/WhatsApp disconnected|reconnecting/i.test(line)) s.status = 'reconnecting';
 }
-function startWorker(s) {
+async function startWorker(s) {
   if (s.child && s.child.exitCode === null) return;
   s.status = 'starting'; s.pairingCode = null;
   const dir = path.join(SESSIONS_DIR, s.id);
+  let sessionId;
+  try { sessionId = (await readFile(path.join(dir, 'session-id'), 'utf8')).trim(); }
+  catch { s.status = 'error'; addLog(s, 'SESSION_ID is missing. Pair at the official pairing site and submit the SESSION_ID.'); return; }
   const env = {
-    ...process.env, WHATSAPP_NUMBER: s.number, PAIRING_NUMBER: s.number, OWNER_NUMBER: s.number,
+    ...process.env, SESSION_ID: sessionId, OWNER_NUMBER: s.number,
     SESSION_DIR: path.join(dir, 'auth'), BOT_DATA_DIR: dir,
     DB_PATH: path.join(dir, 'database.json'), CRASH_LOG_PATH: path.join(dir, 'crash.log'),
   };
@@ -132,11 +135,24 @@ const server = createServer(async (req, res) => {
       if (!rateAllowed(ip)) return json(res, 429, { error: 'Too many session requests. Try again later.' });
       if (sessions.size >= MAX_SESSIONS) return json(res, 503, { error: 'Hosting capacity is full.' });
       const body = await readBody(req); const digits = String(body.number || '').replace(/\D/g, '');
-      if (!/^\d{8,15}$/.test(digits)) return json(res, 400, { error: 'Enter a valid international WhatsApp number including country code.' });
+      const sessionId = String(body.sessionId || '').trim();
+      if (!/^\d{8,15}$/.test(digits)) return json(res, 400, { error: 'Enter the WhatsApp number used on the pairing website, including country code.' });
+      if (!sessionId || sessionId.length > 20000) return json(res, 400, { error: 'Paste the SESSION_ID delivered by the official pairing website.' });
+      const base64Value = sessionId.replace(/^data:application\/json;base64,/i, '').replace(/^base64:/i, '');
+      let validSession = false;
+      const candidates = [sessionId];
+      if (base64Value !== sessionId || /^[A-Za-z0-9+/_=-]+$/.test(base64Value)) candidates.push(Buffer.from(base64Value, 'base64').toString('utf8'));
+      for (const candidate of candidates) { try { const parsed = JSON.parse(candidate); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) validSession = true; } catch {} }
+      if (!validSession) return json(res, 400, { error: 'SESSION_ID format is invalid. Copy the complete SESSION_ID from the pairing website delivery message.' });
       if ([...sessions.values()].some(s => s.number === digits && s.desiredRunning)) return json(res, 409, { error: 'That number already has an active hosted session.' });
       const id = randomUUID(); const token = randomBytes(32).toString('base64url');
       const s = { id, number: digits, tokenHash: hashToken(token), desiredRunning: true, createdAt: new Date().toISOString(), status: 'queued', pairingCode: null, logs: [], child: null };
-      sessions.set(id, s); await mkdir(path.join(SESSIONS_DIR, id), { recursive: true, mode: 0o700 }); await saveRegistry(); startWorker(s);
+      sessions.set(id, s);
+      const sessionDir = path.join(SESSIONS_DIR, id);
+      await mkdir(sessionDir, { recursive: true, mode: 0o700 });
+      await writeFile(path.join(sessionDir, 'session-id'), sessionId, { mode: 0o600 });
+      await saveRegistry();
+      await startWorker(s);
       return json(res, 201, { session: publicSession(s), managementToken: token });
     }
     if (parts[0] === 'api' && parts[1] === 'sessions' && parts[2]) {
@@ -146,7 +162,7 @@ const server = createServer(async (req, res) => {
       if (req.method === 'GET' && parts.length === 3) return json(res, 200, { session: publicSession(s) });
       if (req.method === 'GET' && parts[3] === 'logs') return json(res, 200, { logs: s.logs.slice(-100) });
       if (req.method === 'POST' && parts[3] === 'stop') { stopWorker(s); await saveRegistry(); return json(res, 200, { session: publicSession(s) }); }
-      if (req.method === 'POST' && parts[3] === 'start') { s.desiredRunning = true; startWorker(s); await saveRegistry(); return json(res, 200, { session: publicSession(s) }); }
+      if (req.method === 'POST' && parts[3] === 'start') { s.desiredRunning = true; await startWorker(s); await saveRegistry(); return json(res, 200, { session: publicSession(s) }); }
       if (req.method === 'DELETE' && parts.length === 3) {
         stopWorker(s); sessions.delete(s.id); await saveRegistry();
         const timer = setTimeout(() => rm(path.join(SESSIONS_DIR, s.id), { recursive: true, force: true }).catch(() => {}), 12000);
@@ -163,7 +179,7 @@ try {
   for (const row of rows) {
     if (!row.id || !row.tokenHash || !/^\d{8,15}$/.test(row.number || '')) continue;
     const s = { ...row, status: 'queued', pairingCode: null, logs: [], child: null };
-    sessions.set(s.id, s); if (s.desiredRunning) startWorker(s);
+    sessions.set(s.id, s); if (s.desiredRunning) void startWorker(s);
   }
 } catch (error) { if (error.code !== 'ENOENT') console.error('[HOST] Could not load session registry:', error.message); }
 server.listen(PORT, '0.0.0.0', () => {
