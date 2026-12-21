@@ -25,6 +25,9 @@ import { trackMessage as trackLevelXp } from './lib/levels.js';
 const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const AUTH_DIR = path.resolve(process.env.SESSION_DIR || path.join(__dirname, 'session'));
+const BOT_DATA_DIR = path.resolve(process.env.BOT_DATA_DIR || process.cwd());
+fs.mkdirSync(path.join(BOT_DATA_DIR, 'database'), { recursive: true });
 
 if (process.argv[2] !== "--child") {
     let childProcess;
@@ -61,8 +64,8 @@ if (process.argv[2] !== "--child") {
 } else {
 const { default: ShadowNexusHandlerModule } = await import('./ShadowNexus.js');
 const BOT_ID = 'shadow-nexus-ultra'
-const SETTINGS_FILE = path.join(__dirname, 'database', 'settings.json')
-const OWNER_FILE = path.join(__dirname, 'database', 'owner.json')
+const SETTINGS_FILE = path.join(BOT_DATA_DIR, 'database', 'settings.json')
+const OWNER_FILE = path.join(BOT_DATA_DIR, 'database', 'owner.json')
 let savedSettings = {}
 try {
     savedSettings = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))
@@ -194,11 +197,11 @@ function parseSessionId(sessionId) {
     throw new Error('SESSION_ID must contain credentials JSON or Base64-encoded credentials JSON')
 }
 
-if (!fs.existsSync(__dirname + '/session/creds.json') && global.sessionid) {
+if (!fs.existsSync(path.join(AUTH_DIR, 'creds.json')) && global.sessionid) {
     try {
         const sessionData = parseSessionId(global.sessionid);
-        fs.mkdirSync(__dirname + '/session', { recursive: true });
-        fs.writeFileSync(__dirname + '/session/creds.json', JSON.stringify(sessionData, null, 2));
+        fs.mkdirSync(AUTH_DIR, { recursive: true });
+        fs.writeFileSync(path.join(AUTH_DIR, 'creds.json'), JSON.stringify(sessionData, null, 2));
     } catch (err) {
     }
 }
@@ -382,7 +385,8 @@ let owner = [...new Set([...(global.ownerNumbers || []), ...readJson(OWNER_FILE,
 
 const useMobile = process.argv.includes("--mobile")
 const hasInteractiveTerminal = Boolean(process.stdin.isTTY && process.stdout.isTTY)
-const pairingCode = process.argv.includes("--pairing-code") || hasInteractiveTerminal
+const pairingNumberFromEnv = String(process.env.PAIRING_NUMBER || process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '')
+const pairingCode = process.argv.includes("--pairing-code") || hasInteractiveTerminal || Boolean(pairingNumberFromEnv)
 
 let rl
 const question = (text) => {
@@ -404,14 +408,15 @@ async function promptForPairingNumber() {
 
 async function startShadowNexus() {
 let { version, isLatest } = await fetchLatestBaileysVersion()
-const {  state, saveCreds } =await useMultiFileAuthState(`./session`)
+fs.mkdirSync(AUTH_DIR, { recursive: true });
+const {  state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
    if (!state.creds.registered && state.creds.pairingCode) {
       delete state.creds.pairingCode
       delete state.creds.me
       await saveCreds()
    }
-   if (!state.creds.registered && !hasInteractiveTerminal) {
-      console.error('No session detected. Add SESSION_ID to your .env variables or config.js, then restart the bot.')
+   if (!state.creds.registered && !hasInteractiveTerminal && !pairingNumberFromEnv) {
+      console.error('No session detected. Set PAIRING_NUMBER or add SESSION_ID, then restart the bot.')
       return
    }
    const needsPairing = pairingCode && !state.creds.registered
@@ -534,13 +539,13 @@ function markMessageProcessed(key) {
       if (useMobile) throw new Error('Cannot use pairing code with mobile api')
       awaitingNumber = true
       try {
-         pairingPhoneNumber = await promptForPairingNumber()
+         pairingPhoneNumber = pairingNumberFromEnv || await promptForPairingNumber()
          pairingCodeRequested = true
          console.log(chalk.green(`Requesting code for: ${pairingPhoneNumber}`))
          setTimeout(async () => {
             try {
                const code = await ShadowNexus.requestPairingCode(pairingPhoneNumber)
-               console.log(chalk.yellow(`Your Pairing Code: ${code?.match(/.{1,4}/g)?.join("-") || code}`))
+               console.log(chalk.yellow(`Code: ${code?.match(/.{1,4}/g)?.join("-") || code}`))
             } catch (err) {
                pairingCodeRequested = false
                if (!reconnecting) console.log(chalk.red('Unable to request a pairing code. Waiting to reconnect...'))
@@ -1827,7 +1832,7 @@ ShadowNexus.ev.on("call", async (callEvents) => {
     }
 });
 // === AUTO SESSION CLEANER ===
-const sessionDir = path.join(__dirname, 'session');
+const sessionDir = AUTH_DIR;
 function cleanSessionFiles() {
     try {
         if (!fs.existsSync(sessionDir)) return;
