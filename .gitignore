@@ -40,3 +40,6 @@ database/*.bak
 
 # Local encryption utility
 encrypt.js
+
+# Hosted session credentials and runtime data
+hosting-data/
